@@ -1,4 +1,20 @@
-# TV Tender logo
+# Tivio Live logo
+
+Tivio Live uses Tivio's mark: the black square with a white "t" and a violet dot, and the lowercase "tivio"
+lettering, followed by "live" in the same style, slightly lighter.
+
+| File | Use |
+| --- | --- |
+| `tivio-live-logo-light.svg` | "tivio live" lettering for light backgrounds (dark strokes). |
+| `tivio-live-logo-dark.svg` | The same for dark backgrounds (light strokes). |
+| `tivio-live-wordmark.svg` | The lettering on its own. |
+| `tivio-live-icon.svg` | The Tivio icon; the app's browser-tab icon. |
+| `tivio-live-icon.png` | The icon as PNG, for the Unraid template. |
+
+Accent colour violet `#8b7cff`; lettering `#090a0e` on light, `#f6f7f9` on dark. Font: Inter.
+`src/components/Brand.tsx` draws the lettering inline: change both together.
+
+The files below are TV Tender's original logo, kept because TV Tender's site and release files use them.
 
 | File | Use |
 | --- | --- |

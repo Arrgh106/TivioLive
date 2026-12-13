@@ -1,5 +1,5 @@
 name: Something isn't working
-description: A bug in TV Tender
+description: A bug in Tivio Live
 labels: [bug]
 body:
   - type: markdown
@@ -19,7 +19,7 @@ body:
     id: build
     attributes:
       label: Version
-      description: Admin → Settings → About this server, e.g. "TV Tender 0.1.0 · build 4759b34".
+      description: Admin → Settings → About this server, e.g. "Tivio Live 0.8.6 · build d2ac17f".
     validations:
       required: true
   - type: dropdown
@@ -42,5 +42,5 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: "`docker compose logs --tail 100 app`. Check them for addresses and logins first."
+      description: "`docker logs --tail 100 tvtender`. Check them for addresses and logins first."
       render: text
