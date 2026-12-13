@@ -1,13 +1,29 @@
-# TV Tender logo
+# Tivio Live logo
+
+Tivio Live uses Tivio's mark: the black square with a white "t" and a violet dot, and the lowercase "tivio"
+lettering, followed by "live" in the same style, slightly lighter.
 
 | File | Use |
 | --- | --- |
-| `logo-dark.svg` | Logo for dark backgrounds (light lettering). The app and tvtender.app use this one. |
+| `tivio-live-logo-light.svg` | "tivio live" lettering for light backgrounds (dark strokes). |
+| `tivio-live-logo-dark.svg` | The same for dark backgrounds (light strokes). |
+| `tivio-live-wordmark.svg` | The lettering on its own. |
+| `tivio-live-icon.svg` | The Tivio icon; the app's browser-tab icon. |
+| `tivio-live-icon.png` | The icon as PNG, for the Unraid template. |
+
+Accent colour violet `#8b7cff`; lettering `#090a0e` on light, `#f6f7f9` on dark. Font: Inter.
+`src/components/Brand.tsx` draws the lettering inline: change both together.
+
+The files below are TV Tender's original logo, kept because TV Tender's site and release files use them.
+
+| File | Use |
+| --- | --- |
+| `logo-dark.svg` | Logo for dark backgrounds (light lettering). TV Tender's site and release files use this one. |
 | `logo-light.svg` | Logo for light backgrounds (dark lettering). |
 | `logo-mono.svg` | One colour (`currentColor`), for print or places that allow a single colour. |
 | `wordmark.svg` | The "TV Tender" lettering on its own (`currentColor`). |
 | `icon.svg` | The house mark on its own, for 32 px and larger. |
-| `icon-small.svg` | A heavier version of the mark for 16–24 px (browser tab). It is `src/app/icon.svg`. |
+| `icon-small.svg` | A heavier version of the mark for 16–24 px (browser tab). |
 | `avatar.png` | 512 × 512, for the GitHub organisation picture. |
 | `social-preview.png` | 1280 × 640 link preview, for the repository's social preview and `site/img/og.png`. |
 

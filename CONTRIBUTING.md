@@ -2,6 +2,10 @@
 
 Thanks for helping. Bug reports, fixes and ideas are all welcome.
 
+Tivio Live is built on [TV Tender](https://github.com/tvtender/tvtender) and follows its releases. Bugs and
+ideas that concern TV Tender's own features (they happen there too) belong upstream, so everyone gets the fix;
+this repository is for Tivio Live's branding, the single-container image and the connection to Tivio.
+
 ## Never share provider details
 
 Issues, pull requests, logs, screenshots and test data are public. **Never post a provider's server address,
@@ -9,13 +13,13 @@ a playlist link, a username or password, or an `.env` file.** Replace them with 
 `user`/`pass` and so on before posting. If you've posted one by mistake, change that password with your
 provider; editing the post isn't enough.
 
-Requests to support, recommend or add a particular provider or channel source will be closed: TV Tender works
+Requests to support, recommend or add a particular provider or channel source will be closed: Tivio Live works
 with whatever subscription you bring and doesn't link to any.
 
 ## Bugs and ideas
 
 Open an issue with the template. For bugs, the version (Admin → Settings → About this server), how you
-installed it, what you did and what happened is usually enough. `docker compose logs app` often shows the
+installed it, what you did and what happened is usually enough. `docker logs tiviolive` often shows the
 cause; check it for logins before pasting.
 
 For anything bigger than a small fix, open an issue first so we can agree on the approach before you spend
@@ -32,7 +36,7 @@ time on it.
 5. Write for the people who'll read it: labels and messages in plain language (the admin may not be technical),
    comments that say why rather than what.
 
-Some things TV Tender deliberately doesn't do. Pull requests that change these won't be merged:
+Some things Tivio Live (like TV Tender) deliberately doesn't do. Pull requests that change these won't be merged:
 
 - **Video never passes through the server.** Streams are redirects to the provider.
 - **No hosted images.** Logos are hotlinked from their source.

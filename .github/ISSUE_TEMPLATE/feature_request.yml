@@ -1,11 +1,11 @@
 name: Idea
-description: Something TV Tender could do
+description: Something Tivio Live could do
 labels: [idea]
 body:
   - type: markdown
     attributes:
       value: |
-        TV Tender won't support, recommend or link to particular providers or channel sources, and video never
+        Tivio Live won't support, recommend or link to particular providers or channel sources, and video never
         goes through the server. Ideas within those lines are very welcome.
   - type: textarea
     id: problem
