@@ -15,7 +15,8 @@ import { timeAgo } from "@/lib/status";
 import { appVersion } from "@/lib/version";
 import { createGroup, deleteGroup, renameGroup } from "../users/group-actions";
 import { UPDATE_COMMAND, updateState } from "@/lib/updates";
-import { checkUpdatesNow, saveAutoCheck, saveGuideSettings } from "./actions";
+import { checkUpdatesNow, saveAutoCheck, saveGuideSettings } from "./actions";
+import { BRAND_NAME, SOURCE_URL, UPSTREAM_URL } from "@/lib/brand";
 
 const NOTICES: Record<string, [string, "success" | "info"]> = {
   guide: ["Guide settings saved. Every playlist is matched again within a minute or two; check Guide matches afterwards.", "success"],
@@ -228,7 +229,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="update-status">
             <CircleArrowUp className="tone-info" size={18} aria-hidden />
             <span>
-              <strong>TV Tender {upd.latest} is available.</strong> This server runs {upd.current}.
+              <strong>TV Tender {upd.latest} is out.</strong> {BRAND_NAME} picks it up with the next update of this server. This server runs {upd.current}.
               {upd.latestUrl && (
                 <>
                   {" "}
@@ -255,7 +256,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         )}
         {upd.available && (
           <label className="update-command">
-            <span className="sub">To update, run the installer again in the server&apos;s TV Tender folder. It keeps your settings and data:</span>
+            <span className="sub">To update, run the installer again in the server&apos;s {BRAND_NAME} folder. It keeps your settings and data:</span>
             <input readOnly value={UPDATE_COMMAND} className="code-input" aria-label="Update command" />
           </label>
         )}
@@ -292,7 +293,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <tr>
                 <th>Version</th>
                 <td>
-                  TV Tender {ver.version}
+                  {BRAND_NAME} {ver.version}
                   {ver.release ? "" : " (development build)"}
                   {ver.commit && <span className="muted"> · build {ver.commit}</span>}
                   {ver.notesUrl && (
@@ -303,6 +304,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                       </a>
                     </>
                   )}
+                </td>
+              </tr>
+              <tr>
+                <th>Based on</th>
+                <td>
+                  <a href={UPSTREAM_URL} target="_blank" rel="noreferrer">TV Tender</a> (AGPL-3.0) · <a href={SOURCE_URL} target="_blank" rel="noreferrer">Source</a>
                 </td>
               </tr>
               <tr><th>Address</th><td>{publicUrl ?? <span className="muted">not set (PUBLIC_URL)</span>}</td></tr>

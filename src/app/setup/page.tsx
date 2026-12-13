@@ -3,7 +3,8 @@ import { MessageBar } from "@/components/MessageBar";
 import { SubmitButton } from "@/components/SubmitButton";
 import { db } from "@/lib/db";
 import { completeSetup } from "./actions";
-import { Brand } from "@/components/Brand";
+import { Brand } from "@/components/Brand";
+import { BRAND_NAME } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     <main className="center-page">
       <div className="center-brand"><Brand height={30} /></div>
       <div className="card setup-card">
-        <h1>Welcome to TV Tender</h1>
+        <h1>Welcome to {BRAND_NAME}</h1>
         <p className="muted" style={{ marginTop: 0 }}>
           Create the admin account. You&apos;ll add people, playlists and players after this.
         </p>

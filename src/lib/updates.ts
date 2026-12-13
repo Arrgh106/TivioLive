@@ -42,7 +42,7 @@ export async function checkForUpdates(): Promise<void> {
   let data: { latestVersion: string | null; latestUrl: string | null; error: string | null };
   try {
     const res = await fetch(LATEST, {
-      headers: { accept: "application/vnd.github+json", "user-agent": `TV-Tender/${appVersion().version}` },
+      headers: { accept: "application/vnd.github+json", "user-agent": `Tivio-Live/${appVersion().version}` },
       signal: AbortSignal.timeout(10_000),
       cache: "no-store",
     });

@@ -6,7 +6,8 @@ import { db } from "@/lib/db";
 import { hasStoredGuide, xmltvResponse } from "@/lib/epg/serve";
 import { recordDownload } from "@/lib/activity";
 import { authenticatePlayer, noStore, playerChannelWhere } from "@/lib/player";
-import { bestBaseUrl } from "@/lib/xtream";
+import { bestBaseUrl } from "@/lib/xtream";
+import { BRAND_SLUG } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export async function GET(req: Request) {
       orderBy: { priority: "asc" },
     });
     if (feed?.url) return Response.redirect(feed.url, 302);
-    const empty = '<?xml version="1.0" encoding="UTF-8"?>\n<tv generator-info-name="tv-tender"></tv>\n';
+    const empty = `<?xml version="1.0" encoding="UTF-8"?>\n<tv generator-info-name="${BRAND_SLUG}"></tv>\n`;
     return new Response(empty, noStore({ headers: { "Content-Type": "application/xml; charset=utf-8" } }));
   }
 

@@ -9,7 +9,8 @@ import { db } from "@/lib/db";
 import { serviceStatus, timeAgo } from "@/lib/status";
 import { userLabel } from "@/lib/users";
 import { updateState } from "@/lib/updates";
-import { MessageBar } from "@/components/MessageBar";
+import { MessageBar } from "@/components/MessageBar";
+import { BRAND_NAME } from "@/lib/brand";
 
 const statusSelect = {
   id: true,
@@ -85,7 +86,7 @@ export default async function AdminHome() {
 
       {upd.available && (
         <MessageBar tone="info">
-          TV Tender {upd.latest} is available (this server runs {upd.current}). <Link href="/admin/settings#updates">How to update</Link>
+          TV Tender {upd.latest} is out. {BRAND_NAME} picks it up with the next update of this server (this server runs {upd.current}). <Link href="/admin/settings#updates">How to update</Link>
         </MessageBar>
       )}
 

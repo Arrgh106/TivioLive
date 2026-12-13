@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { keepNetwork } from "@/app/admin/settings/network/actions";
 import type { SwitchView } from "@/lib/network";
 import { MessageBar } from "./MessageBar";
-import { SubmitButton } from "./SubmitButton";
+import { SubmitButton } from "./SubmitButton";
+import { BRAND_NAME } from "@/lib/brand";
 
 const FINAL = ["kept", "rolledback", "refused", "unavailable"];
 const clock = (ms: number) => {
@@ -85,7 +86,7 @@ export function NetworkSwitch({ id, initial }: { id: string; initial: SwitchView
   return (
     <div className="card network-switch">
       {offline ? (
-        <MessageBar tone="info" dismissible={false} title="Can't reach TV Tender at this address right now">
+        <MessageBar tone="info" dismissible={false} title="Can't reach {BRAND_NAME} at this address right now">
           It may be restarting, or this address doesn&apos;t work with the new setup.
           {keepUrl.current ? (
             <>
@@ -126,7 +127,7 @@ export function NetworkSwitch({ id, initial }: { id: string; initial: SwitchView
           <LoaderCircle size={16} className="spin" aria-hidden="true" />{" "}
           {view.phase === "rolling_back"
             ? "Switching back to the previous setup…"
-            : `Switching${"label" in view && view.label ? ` to ${view.label}` : ""}… TV Tender restarts, which takes up to a minute.`}
+            : `Switching${"label" in view && view.label ? ` to ${view.label}` : ""}… ${BRAND_NAME} restarts, which takes up to a minute.`}
         </p>
       )}
     </div>

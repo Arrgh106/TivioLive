@@ -11,7 +11,7 @@ import { safeJsonOptions } from "./safe-json";
 const API = "https://iptv-org.github.io/api";
 const TTL_MS = 24 * 3_600_000;
 const TIMEOUT_MS = 60_000;
-const USER_AGENT = "Mozilla/5.0 (compatible; tv-tender)";
+const USER_AGENT = "Mozilla/5.0 (compatible; tivio-live)";
 
 // Values from the streaming JSON parser are slices of its text chunks; keeping one keeps the whole
 // chunk alive (45 MB instead of 15 MB for this index). Copy what the index keeps.

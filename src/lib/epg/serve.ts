@@ -8,7 +8,8 @@ import { eventGuide, eventGuideId, parseEvent, type GuideEntry } from "./events"
 import { is247, namedGuide, namedGuideId } from "./named";
 import { eventGuideFix } from "../sports-guide";
 import { channelCountry } from "./match";
-import { feedsForSource } from "./refresh";
+import { feedsForSource } from "./refresh";
+import { BRAND_SLUG } from "@/lib/brand";
 
 /**
  * The guide id players get for a channel. Matched id first, then a built event or name guide;
@@ -137,7 +138,7 @@ export async function xmltvResponse(
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {
       if (step === -1) {
-        let head = '<?xml version="1.0" encoding="UTF-8"?>\n<tv generator-info-name="tv-tender">\n';
+        let head = `<?xml version="1.0" encoding="UTF-8"?>\n<tv generator-info-name="${BRAND_SLUG}">\n`;
         for (const [id, v] of byId) {
           head += `<channel id="${esc(id)}"><display-name>${esc(v.name)}</display-name>`;
           if (v.logo) head += `<icon src="${esc(v.logo)}"/>`;

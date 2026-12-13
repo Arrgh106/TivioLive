@@ -10,7 +10,7 @@ import { SaxesParser } from "saxes";
 
 const MAX_BYTES = 600 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT_MS = 10 * 60_000;
-export const FEED_USER_AGENT = "Mozilla/5.0 (compatible; tv-tender)";
+export const FEED_USER_AGENT = "Mozilla/5.0 (compatible; tivio-live)";
 
 export async function downloadTo(url: string, path: string, userAgent = FEED_USER_AGENT, timeoutMs = DOWNLOAD_TIMEOUT_MS): Promise<number> {
   const res = await fetch(url, {

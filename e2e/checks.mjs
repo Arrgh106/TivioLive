@@ -128,6 +128,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
   await step("First-run setup: sign-in sends a new install to /setup; the code from the log creates the admin", async () => {
     await page.goto(`${B}/login`);
     expect(new URL(page.url()).pathname === "/setup", `not sent to setup: ${page.url()}`);
+    expect((await page.locator("h1").innerText()).includes("Welcome to Tivio Live"), "setup heading is not Welcome to Tivio Live");
     const fill = async (code) => {
       await page.getByLabel("Setup code").fill(code);
       await page.getByLabel("Your email").fill(firstAdmin.email);
@@ -518,6 +519,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     expect(m3u.startsWith("#EXTM3U") && !m3u.includes("BBC One"), "M3U wrong or hidden channel present");
     const xml = await admin.request.get(`${B}/xmltv.php?${q}`);
     expect(xml.status() === 200, `xmltv ${xml.status()}`);
+    expect((await xml.text()).includes('generator-info-name="tivio-live"'), "xmltv generator-info-name is not tivio-live");
     const live = await admin.request.get(`${B}/live/${living.username}/${living.password}/100.ts`, { maxRedirects: 0 });
     const loc = live.headers()["location"] ?? "";
     expect(live.status() === 302 && loc.startsWith(`${PROV}/live/alice/pw1/100`), `live -> ${live.status()} ${loc}`);
@@ -1106,7 +1108,11 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
   await step("Settings → About shows the version (a test build is a development build)", async () => {
     await page.goto(`${B}/admin/settings#about`);
     const row = await page.locator(".about-table tr", { hasText: "Version" }).innerText();
-    expect(/TV Tender \d+\.\d+\.\d+ \(development build\)/.test(row), `version row: ${row}`);
+    expect(/Tivio Live \d+\.\d+\.\d+ \(development build\)/.test(row), `version row: ${row}`);
+    const upstream = page.locator(".about-table a", { hasText: "TV Tender" });
+    expect((await upstream.getAttribute("href")) === "https://github.com/tvtender/tvtender", "About: TV Tender link missing or wrong");
+    const source = page.locator(".about-table a", { hasText: "Source" });
+    expect((await source.getAttribute("href")) === "https://github.com/Arrgh106/TivioTvTender", "About: Source link missing or wrong");
     expect(!/What.s new/.test(row), "release-notes link on a development build");
     await page.locator("#about").scrollIntoViewIfNeeded();
     await shot("10c-settings-about");
@@ -1119,12 +1125,13 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     await page.getByRole("button", { name: "Check for updates" }).click();
     await page.waitForURL(/ok=checked/);
     const status = await page.locator(".update-status").innerText();
-    expect(status.includes("TV Tender 9.9.0 is available"), `status: ${status}`);
+    expect(status.includes("TV Tender 9.9.0") && status.includes("Tivio Live"), `status: ${status}`);
     expect((await page.locator('input[aria-label="Update command"]').inputValue()).includes("install.sh | sh"), "no update command");
     await page.locator("#updates").scrollIntoViewIfNeeded();
     await shot("10d-settings-updates");
     await page.goto(`${B}/admin`);
-    await page.getByText("TV Tender 9.9.0 is available").waitFor();
+    await page.getByText("TV Tender 9.9.0 is out").waitFor();
+    expect((await page.locator(".msgbar", { hasText: "TV Tender 9.9.0" }).innerText()).includes("Tivio Live"), "home update notice lacks Tivio Live");
     await shot("06b-home-update");
     await page.goto(`${B}/admin/settings#updates`);
     await page.locator('input[name="autoCheck"]').check();

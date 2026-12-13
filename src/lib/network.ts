@@ -3,7 +3,8 @@ import { randomBytes } from "node:crypto";
 import { promises as dns } from "node:dns";
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { connect } from "node:tls";
+import { connect } from "node:tls";
+import { BRAND_NAME } from "@/lib/brand";
 
 // Settings → Network: how TVs and the admin reach this server. The app can't change that itself (it has no
 // Docker access, by design). It leaves a request for the applier container (install/applier.sh), which checks
@@ -194,7 +195,7 @@ export function reasonText(reason: string): string {
       tailscale: "Tailscale isn't running on this server. Install it and run: sudo tailscale up",
       pending: "Another change is still waiting to be kept or undone.",
       noenv: "The installer's settings file (.env) wasn't found next to docker-compose.yml.",
-      unhealthy: "The new setup didn't start in time (a proxy couldn't start, or TV Tender didn't come up), so the previous one is back.",
+      unhealthy: `The new setup didn't start in time (a proxy couldn't start, or ${BRAND_NAME} didn't come up), so the previous one is back.`,
       notkept: `Nobody pressed Keep within ${KEEP_MINUTES} minutes, so the previous setup is back.`,
       interrupted: "The server restarted in the middle of the change, so the previous setup is back.",
       nopending: "There was no change waiting to be kept. It may have been undone already.",
