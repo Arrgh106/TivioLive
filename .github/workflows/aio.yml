@@ -65,11 +65,11 @@ jobs:
           # Redirects stay relative to the address the browser used (not http://localhost:3000/…).
           loc=$(curl -sI -H 'Host: 192.0.2.10:3100' http://127.0.0.1:3100/ | tr -d '\r' | awk 'tolower($1)=="location:" {print $2}')
           echo "redirect: $loc"
-          case "$loc" in /login | http://192.0.2.10:3100/login) ;; *) exit 1 ;; esac
-          # Listeners: Caddy (3100) and the app (3000, not published); the database stays on 127.0.0.1.
+          [ "$loc" = /login ]
+          # Only Caddy listens on the network; app and database stay on 127.0.0.1.
           docker exec tvt sh -c 'cat /proc/net/tcp /proc/net/tcp6' | awk '$4=="0A" {print $2}' | sort -u | tee /tmp/listen
           grep -q ':0C1C$' /tmp/listen
-          ! grep -v -e '^0100007F:' -e '^00000000000000000000000001000000:' /tmp/listen | grep -qv -e ':0C1C$' -e ':0BB8$'
+          ! grep -v -e '^0100007F:' -e '^00000000000000000000000001000000:' /tmp/listen | grep -qv ':0C1C$'
 
       - name: Roles, processes, Caddy environment
         run: docker exec -i tvt bash < .github/aio-checks.sh

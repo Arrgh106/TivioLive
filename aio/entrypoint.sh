@@ -116,6 +116,7 @@ install -d -o root -g root -m 755 /run/tvtender
   echo ":3100 {"
   echo "	reverse_proxy 127.0.0.1:3000 {"
   echo "		header_up X-Real-IP {client_ip}"
+  echo "		header_down Location \"^http://(localhost|127\\.0\\.0\\.1):3000\" \"\""
   echo "	}"
   echo "}"
 } > /run/tvtender/Caddyfile
@@ -164,9 +165,9 @@ export APP_SECRET
 unset POSTGRES_PASSWORD APP_DB_PASSWORD TRUSTED_PROXIES
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=320}"
 export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
-# 0.0.0.0 as in the upstream image: with a specific address Next.js builds redirects from it
-# (http://localhost:3000/login) instead of keeping them relative. Port 3000 isn't published; only Caddy's 3100 is.
-export HOSTNAME=0.0.0.0 PORT=3000
+# Loopback only, so nothing reaches the app past Caddy (which sets X-Real-IP). Next.js then builds redirects
+# from this address (http://localhost:3000/login); Caddy turns those back into relative ones.
+export HOSTNAME=127.0.0.1 PORT=3000
 export HOME=/home/node
 
 cd /app
