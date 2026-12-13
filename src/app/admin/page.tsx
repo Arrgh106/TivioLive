@@ -10,6 +10,7 @@ import { serviceStatus, timeAgo } from "@/lib/status";
 import { userLabel } from "@/lib/users";
 import { updateState } from "@/lib/updates";
 import { MessageBar } from "@/components/MessageBar";
+import { BRAND_NAME } from "@/lib/brand";
 
 const statusSelect = {
   id: true,
@@ -23,7 +24,6 @@ const statusSelect = {
   urls: { select: { lastOkAt: true, lastError: true } },
 } as const;
 
-const line = { display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap", padding: "0.45rem 0", borderBottom: "1px solid var(--border)" } as const;
 const small = { fontSize: "0.9rem" } as const;
 
 /** Admin home: "is everyone OK?" Alerts (only when there are some), people, then playlists. */
@@ -85,12 +85,12 @@ export default async function AdminHome() {
 
       {upd.available && (
         <MessageBar tone="info">
-          TV Tender {upd.latest} is available (this server runs {upd.current}). <Link href="/admin/settings#updates">How to update</Link>
+          TV Tender {upd.latest} is out. {BRAND_NAME} gets it with its next release (this server runs {upd.current}). <Link href="/admin/settings#updates">How to update</Link>
         </MessageBar>
       )}
 
       {!setupDone && (
-        <div className="card" style={{ borderColor: "var(--accent)", marginBottom: "1rem" }}>
+        <div className="card getting-started">
           <h2 style={{ marginTop: 0 }}>Getting started</h2>
           <ol className="checklist">
             {steps.map((s, i) => (
@@ -149,7 +149,7 @@ export default async function AdminHome() {
                   ? ["warning", "No player online"]
                   : ["neutral", "No players"];
           return (
-            <div key={p.id} style={line}>
+            <div key={p.id} className="home-line">
               <Dot tone={tone} hollow={players.length === 0 || p.disabled} label={dotLabel} />
               <Link href={`/admin/users#user-${p.id}`} style={{ fontWeight: 600, minWidth: 90 }}>{userLabel(p)}</Link>
               <span className="muted" style={small}>
@@ -205,7 +205,7 @@ export default async function AdminHome() {
           const st = serviceStatus(s, null);
           const players = s._count.playerLogins;
           return (
-            <div key={s.id} style={line}>
+            <div key={s.id} className="home-line">
               <SourceStatus st={st} expiresAt={s.expiresAt} enabled={s.enabled} warnDays={expiryDays} iconOnly />
               <Link href={`/admin/sources/${s.id}`} style={{ fontWeight: 600, minWidth: 90 }}>{s.name}</Link>
               <span style={small}>

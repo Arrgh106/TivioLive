@@ -1,22 +1,25 @@
-import Link from "next/link";
-import { logout } from "@/app/actions";
-import { NavLink } from "./NavLink";
-import { Brand } from "./Brand";
+import { BRAND_NAME } from "@/lib/brand";
+import { NavPill } from "./NavPill";
+import { Sidebar } from "./Sidebar";
 
-/** Header for signed-in, non-admin pages. */
-export function TopBar({ isAdmin }: { isAdmin: boolean }) {
+/** The signed-in frame for non-admin pages: nav pill with the account menu, sidebar, and the page in <main>. */
+export function TopBar({ isAdmin, email, children }: { isAdmin: boolean; email: string; children: React.ReactNode }) {
   return (
-    <header className="topbar">
-      <Link href="/" className="brand"><Brand /></Link>
-      <nav>
-        <NavLink href="/" exact>Home</NavLink>
-        <NavLink href="/account">Players</NavLink>
-        {isAdmin && <NavLink href="/admin">Admin</NavLink>}
-      </nav>
-      <span className="spacer" />
-      <form action={logout}>
-        <button type="submit" className="link">Sign out</button>
-      </form>
-    </header>
+    <>
+      <NavPill home="/" menu={{ email, links: isAdmin ? [{ href: "/admin", label: "Admin" }] : [] }} />
+      <div className="workspace">
+        <Sidebar
+          title={BRAND_NAME}
+          email={email}
+          links={[
+            { href: "/", label: "Home", exact: true },
+            { href: "/account", label: "Players" },
+          ]}
+        />
+        <main id="main" className="content">
+          <div className="content-inner">{children}</div>
+        </main>
+      </div>
+    </>
   );
 }

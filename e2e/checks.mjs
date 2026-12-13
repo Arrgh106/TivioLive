@@ -6,11 +6,11 @@ import fs from "node:fs";
 import { chromium } from "playwright";
 
 /**
- * @param {{ base: string, provider: string, shotsDir: string, channel?: string }} opts
+ * @param {{ base: string, provider: string, shotsDir: string, channel?: string, device?: "desktop" | "tablet" | "phone" }} opts
  *   base: the hub's URL; provider: the fake provider's URL; shotsDir: where screenshots go (ends with
  *   a path separator); channel: "chrome"/"msedge" to use an installed browser, or unset for Playwright's.
  */
-export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, channel, phone = false, appLog = () => "", setupCode, admin: firstAdmin, applier }) {
+export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, channel, device = "desktop", appLog = () => "", setupCode, admin: firstAdmin, applier, theme }) {
   fs.mkdirSync(SHOTS, { recursive: true });
   const results = [];
   const problems = [];
@@ -57,9 +57,21 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
   }
 
   const browser = await chromium.launch({ channel, headless: true });
-  // Phone mode: a 390px-wide touch screen, and every screenshot also checks for sideways scrolling.
-  const ctxOpts = phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 900 } };
-  const admin = await browser.newContext(ctxOpts);
+  // Phone (390px) and tablet (820px) modes: touch screens below the sidebar's 1280px, so the drawer
+  // is used, and every screenshot also checks for sideways scrolling.
+  const touch = device !== "desktop";
+  const ctxOpts = {
+    desktop: { viewport: { width: 1280, height: 900 } },
+    tablet: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true },
+    phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  }[device];
+  if (!ctxOpts) throw new Error(`unknown device "${device}"`);
+  // E2E_THEME=light|dark: the stored theme choice (as the toggle would store it) before every navigation.
+  const themed = async (ctx) => {
+    if (theme) await ctx.addInitScript((t) => { try { localStorage.setItem("tivio-theme", t); } catch {} }, theme);
+    return ctx;
+  };
+  const admin = await themed(await browser.newContext(ctxOpts));
   const page = await admin.newPage();
   watch(page, "admin");
   const text = async () => (await page.locator("main").innerText()).replace(/\s+/g, " ");
@@ -67,7 +79,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
   // For until() polls only: the status line may not exist yet, and notice() would wait 30 s for it.
   const noticeNow = async () => (await innerTextOf(page.locator('[role="status"]').first())).trim();
   const overflow = async (p, n) => {
-    if (!phone) return;
+    if (!touch) return;
     const wide = await p.evaluate(() => {
       const w = document.documentElement.clientWidth;
       if (document.documentElement.scrollWidth <= w) return null;
@@ -103,9 +115,15 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
       const scroll = document.documentElement.scrollWidth;
       return { scroll, w, els: [culprit ? "culprit " + desc(culprit) : "no single culprit", ...leaves.slice(0, 4).map(desc)] };
     });
-    if (wide) problems.push(`phone: ${n} scrolls sideways (${wide.scroll}px > ${wide.w}px): ${wide.els.join(", ")}`);
+    if (wide) problems.push(`${device}: ${n} scrolls sideways (${wide.scroll}px > ${wide.w}px): ${wide.els.join(", ")}`);
   };
-  const shot = async (n) => { await overflow(page, n); await page.screenshot({ path: `${SHOTS}${n}.png`, fullPage: true }); };
+  // Full-page shots from the top: taken from a scrolled window they draw the fixed nav pill mid-page.
+  const shot = async (n) => {
+    await overflow(page, n);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(250); // let a just-clicked toggle finish turning its chevron
+    await page.screenshot({ path: `${SHOTS}${n}.png`, fullPage: true });
+  };
   const card = (name) => page.locator("section.card", { has: page.locator("h2", { hasText: new RegExp(`^${name}$`) }) });
   // A player's whole row (header line + its details), by player name.
   const playerRow = (who, name) =>
@@ -128,6 +146,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
   await step("First-run setup: sign-in sends a new install to /setup; the code from the log creates the admin", async () => {
     await page.goto(`${B}/login`);
     expect(new URL(page.url()).pathname === "/setup", `not sent to setup: ${page.url()}`);
+    expect((await page.locator("h1").innerText()).includes("Welcome to Tivio Live"), "setup heading is not Welcome to Tivio Live");
     const fill = async (code) => {
       await page.getByLabel("Setup code").fill(code);
       await page.getByLabel("Your email").fill(firstAdmin.email);
@@ -140,7 +159,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     await shot("00-setup");
     await fill(setupCode.toLowerCase().replace("-", " ")); // forgiving about case and separators
     await page.waitForURL((u) => new URL(u).pathname.startsWith("/admin"));
-    expect((await page.locator("header nav").count()) === 1, "not signed in after setup");
+    expect((await page.locator('header [aria-label="Account menu"]').count()) === 1, "not signed in after setup");
     // Done once: /setup now sends people to sign in, and the old code is gone.
     // Leave the admin page first: with the cookie gone, its background prefetches would bounce to /login.
     await page.goto("about:blank");
@@ -165,10 +184,170 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     const t = await text();
     expect(t.includes("Getting started"), "no Getting started box");
     expect(!/No alerts/.test(t), "still shows 'No alerts'");
-    const nav = (await page.locator("header nav").innerText()).replace(/\s+/g, " ");
+    const nav = (await page.locator("#sidebar").textContent()).replace(/\s+/g, " ");
     expect(nav.includes("EPG") && nav.includes("How to") && !nav.includes("Guides"), `nav is "${nav}"`);
     await shot("01-home-empty");
     return nav;
+  });
+  await step("Branding: title says Tivio Live, header brand is labelled, Inter is the body font", async () => {
+    await page.goto(`${B}/admin`);
+    const title = await page.title();
+    expect(title.includes("Tivio Live"), `title is "${title}"`);
+    const label = await page.locator("header .nav-wordmark svg").first().getAttribute("aria-label");
+    expect(label === "Tivio Live", `brand aria-label is "${label}"`);
+    const fam = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+    expect(/inter/i.test(fam), `body font-family is ${fam}`);
+    await page.evaluate(() => document.fonts.ready);
+    const loaded = await page.evaluate(() => [...document.fonts].some((f) => /inter/i.test(f.family) && f.status === "loaded"));
+    expect(loaded, "Inter font file not loaded");
+    return fam.slice(0, 60);
+  });
+  // ---------- Navigation: nav pill, profile menu, sidebar (drawer below 1280px) ----------
+  await step("Navigate with the sidebar (the drawer on phones and tablets closes after the click)", async () => {
+    await page.goto(`${B}/admin`);
+    if (touch) {
+      expect(!(await page.locator("#sidebar").isVisible()), "drawer open before the menu button");
+      await page.click('[aria-label="Open menu"]');
+      await page.locator("#sidebar").waitFor({ state: "visible" });
+      await page.waitForTimeout(300); // past the opening animation, for the screenshot
+      await shot("01b-drawer-open");
+    } else {
+      expect(!(await page.locator('[aria-label="Open menu"]').isVisible()), "menu button shown at 1280px");
+    }
+    await Promise.all([page.waitForURL(/\/admin\/users$/), page.locator("#sidebar a", { hasText: /^People$/ }).click()]);
+    const current = await page.locator('#sidebar a[aria-current="page"]').innerText();
+    expect(current.trim() === "People", `active link is "${current}"`);
+    if (touch) await until(async () => !(await page.locator("#sidebar").isVisible()), "drawer still open after navigating");
+    return touch ? "drawer opened, People, drawer closed" : "People";
+  });
+  await step("Profile menu: email, Exit admin and Sign out", async () => {
+    await page.goto(`${B}/admin`);
+    await page.click('[aria-label="Account menu"]');
+    const menu = page.locator("#account-menu");
+    await menu.waitFor({ state: "visible" });
+    await page.waitForTimeout(300); // past the opening animation, for the screenshot
+    const t = (await menu.innerText()).replace(/\s+/g, " ");
+    expect(t.includes("admin@test.local") && t.includes("Exit admin") && t.includes("Sign out"), `menu: ${t}`);
+    await shot("01c-profile-menu");
+    await page.keyboard.press("Escape");
+    await until(async () => !(await menu.isVisible()), "Esc didn't close the menu");
+    return t;
+  });
+  await step("Content starts below the nav pill", async () => {
+    const out = [];
+    for (const path of ["/admin", "/admin/users", "/admin/sources"]) {
+      await page.goto(B + path);
+      const [h1, pill] = await page.evaluate(() => [
+        document.querySelector("main h1")?.getBoundingClientRect().top ?? -1,
+        document.querySelector(".nav-pill")?.getBoundingClientRect().bottom ?? 1e9,
+      ]);
+      expect(h1 >= pill, `${path}: h1 top ${h1} above pill bottom ${pill}`);
+      out.push(`${path} ${Math.round(h1)}>=${Math.round(pill)}`);
+    }
+    // In-page anchors (e.g. redirects to #guide) scroll their target clear of the fixed pill.
+    await page.goto(`${B}/admin/settings#guide`);
+    await page.waitForTimeout(300);
+    const [g, pill] = await page.evaluate(() => [
+      document.getElementById("guide")?.getBoundingClientRect().top ?? -1,
+      document.querySelector(".nav-pill")?.getBoundingClientRect().bottom ?? 1e9,
+    ]);
+    const scrolled = await page.evaluate(() => window.scrollY);
+    expect(scrolled > 0, "/admin/settings#guide did not scroll to the anchor");
+    expect(g >= pill, `#guide top ${g} above pill bottom ${pill}`);
+    out.push(`#guide ${Math.round(g)}>=${Math.round(pill)}`);
+    return out.join(", ");
+  });
+  await step("Login and setup pages show the nav pill with the theme toggle", async () => {
+    const ctx = await themed(await browser.newContext(ctxOpts));
+    const p = await ctx.newPage();
+    try {
+      await p.goto(`${B}/login`);
+      expect((await p.locator('header .nav-pill [data-theme-toggle][aria-label="Switch theme"]').count()) === 1, "no theme toggle in the pill");
+      expect((await p.locator('header .nav-wordmark svg[aria-label="Tivio Live"]').count()) === 1, "no wordmark in the pill");
+      expect((await p.locator('[aria-label="Account menu"], #sidebar').count()) === 0, "menu or sidebar on the login page");
+      await overflow(p, "00b-login");
+      await p.screenshot({ path: `${SHOTS}00b-login.png`, fullPage: true });
+      return "ok";
+    } finally { await ctx.close(); }
+  });
+  await step("Theme toggle in the pill flips data-theme; the choice survives a reload", async () => {
+    const ctx = await browser.newContext({ ...ctxOpts, colorScheme: "light" });
+    const p = await ctx.newPage();
+    try {
+      await p.goto(`${B}/login`);
+      const theme = () => p.evaluate(() => document.documentElement.dataset.theme ?? "");
+      const icon = () => p.evaluate(() => [...document.querySelectorAll("[data-theme-toggle] svg")].filter((s) => s.getBoundingClientRect().width > 0).map((s) => s.dataset.icon).join(","));
+      expect((await icon()) === "moon", `light shows ${await icon()}`);
+      await p.click("header [data-theme-toggle]");
+      expect((await theme()) === "dark", `after one click: ${await theme()}`);
+      expect((await icon()) === "sun", `dark shows ${await icon()}`);
+      await p.reload();
+      expect((await theme()) === "dark", `after reload: ${await theme()}`);
+      await p.click("header [data-theme-toggle]");
+      expect((await theme()) === "light", `after the second click: ${await theme()}`);
+      return "light -> dark (kept) -> light";
+    } finally { await ctx.close(); }
+  });
+  // Theme: own contexts without the E2E_THEME preset, so the stored choice is the step's own.
+  await step("Theme follows data-theme on <html>", async () => {
+    const ctx = await browser.newContext(ctxOpts);
+    const p = await ctx.newPage();
+    try {
+      await p.goto(`${B}/login`);
+      const bgFor = (t) => p.evaluate((t) => { document.documentElement.dataset.theme = t; return getComputedStyle(document.body).backgroundColor; }, t);
+      const light = await bgFor("light");
+      expect(light === "rgb(251, 251, 253)", `light body background is ${light}`);
+      const dark = await bgFor("dark");
+      expect(dark === "rgb(18, 18, 18)", `dark body background is ${dark}`);
+      return `${light} / ${dark}`;
+    } finally { await ctx.close(); }
+  });
+  await step("Theme: without a stored choice the system setting applies", async () => {
+    const ctx = await browser.newContext(ctxOpts);
+    const p = await ctx.newPage();
+    try {
+      await p.emulateMedia({ colorScheme: "dark" });
+      await p.goto(`${B}/login`);
+      const [stored, attr, bg] = await p.evaluate(() => [localStorage.getItem("tivio-theme"), document.documentElement.dataset.theme ?? "", getComputedStyle(document.body).backgroundColor]);
+      expect(stored === null && attr === "", `stored choice ${stored}, data-theme "${attr}"`);
+      expect(bg === "rgb(18, 18, 18)", `body background with a dark system setting is ${bg}`);
+      await p.emulateMedia({ colorScheme: "light" });
+      const light = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+      expect(light === "rgb(251, 251, 253)", `body background with a light system setting is ${light}`);
+      return `${bg} / ${light}`;
+    } finally { await ctx.close(); }
+  });
+  await step("Theme: a stored choice applies before paint; [data-theme-toggle] switches and stores it", async () => {
+    const ctx = await browser.newContext(ctxOpts);
+    const p = await ctx.newPage();
+    try {
+      await p.goto(`${B}/login`);
+      await p.evaluate(() => localStorage.setItem("tivio-theme", "dark"));
+      await p.reload({ waitUntil: "domcontentloaded" });
+      const early = await p.evaluate(() => document.documentElement.dataset.theme);
+      expect(early === "dark", `data-theme at DOMContentLoaded is ${early}`);
+      // Before paint means before <body>: the script has to sit in <head>.
+      const inHead = await p.evaluate(() => [...document.head.querySelectorAll("script:not([src])")].some((s) => s.textContent.includes("tivio-theme")));
+      expect(inHead, "the theme script is not inside <head>");
+      await p.evaluate(() => { const b = document.createElement("button"); b.type = "button"; b.textContent = "Theme"; b.dataset.themeToggle = ""; b.id = "tt"; document.body.append(b); });
+      await p.click("#tt");
+      const after = await p.evaluate(() => [document.documentElement.dataset.theme, localStorage.getItem("tivio-theme")].join("/"));
+      expect(after === "light/light", `after the toggle: ${after}`);
+      return after;
+    } finally { await ctx.close(); }
+  });
+  await step("Primary button is monochrome (background = --fg of the current theme)", async () => {
+    await page.goto(`${B}/admin/users`);
+    const [bg, fg] = await page.locator('button:has-text("Add person")').first().evaluate((b) => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--fg)";
+      document.body.append(probe);
+      const fg = getComputedStyle(probe).color;
+      probe.remove();
+      return [getComputedStyle(b).backgroundColor, fg];
+    });
+    expect(bg === fg, `button background ${bg}, --fg ${fg}`);
+    return bg;
   });
 
   // ---------- Playlists ----------
@@ -505,6 +684,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     expect(m3u.startsWith("#EXTM3U") && !m3u.includes("BBC One"), "M3U wrong or hidden channel present");
     const xml = await admin.request.get(`${B}/xmltv.php?${q}`);
     expect(xml.status() === 200, `xmltv ${xml.status()}`);
+    expect((await xml.text()).includes('generator-info-name="tivio-live"'), "xmltv generator-info-name is not tivio-live");
     const live = await admin.request.get(`${B}/live/${living.username}/${living.password}/100.ts`, { maxRedirects: 0 });
     const loc = live.headers()["location"] ?? "";
     expect(live.status() === 302 && loc.startsWith(`${PROV}/live/alice/pw1/100`), `live -> ${live.status()} ${loc}`);
@@ -616,6 +796,67 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     const all = await (await admin.request.get(`${B}/player_api.php?${q}&action=get_live_streams`)).json();
     expect(all.length === 7, `back to playlist: ${all.length}`);
     return "5 channels in 2 categories, export + load round trip";
+  });
+  await step("Channel-list editor: sticky controls stay clear of the nav pill and the menu button", async () => {
+    await page.goto(`${B}/admin/users`);
+    const href = await playerRow("Mom", "Living room").locator("a.player-channels").getAttribute("href");
+    await page.goto(B + href);
+    await page.locator(".cl-mode").waitFor();
+    const out = [];
+    // A tall spacer (test only, gone with the next page load) makes the window scroll past the sticky parts.
+    const spacer = (sel, where) => page.evaluate(([sel, where]) => {
+      const sp = document.createElement("div");
+      sp.className = "e2e-spacer";
+      sp.style.height = "3000px";
+      document.querySelector(sel)[where](sp);
+    }, [sel, where]);
+    const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+    // "Same as the playlist": the save bar sticks to the bottom; below 1280px the menu button must not cover it.
+    if (!(await page.locator(".cl-savebar").count())) await page.getByText("Same as the playlist").click();
+    await spacer(".cl-savebar", "before");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const [bar, fab, vh] = await page.evaluate(() => {
+      const r = (el) => el && el.getBoundingClientRect().toJSON();
+      const f = document.querySelector("button.menu-fab");
+      return [r(document.querySelector(".cl-savebar")), f && getComputedStyle(f).display !== "none" ? r(f) : null, window.innerHeight];
+    });
+    expect(bar.bottom <= vh + 1 && bar.top < vh, `save bar not stuck to the bottom: ${JSON.stringify(bar)} (window ${vh})`);
+    expect(device === "desktop" ? !fab : !!fab, `menu button shown: ${!!fab}`);
+    if (fab) expect(!overlap(bar, fab), `menu button ${JSON.stringify(fab)} covers the save bar ${JSON.stringify(bar)}`);
+    out.push(fab ? `save bar left ${Math.round(bar.left)} > menu button right ${Math.round(fab.right)}` : "no menu button");
+    await page.evaluate(() => document.querySelectorAll(".e2e-spacer").forEach((el) => el.remove()));
+
+    // "Its own channel list": scrolled down, the list header (count, Save) and the find pane stay below the pill.
+    await page.getByText("Its own channel list").click();
+    await page.locator(".cl-sticky").waitFor();
+    // Only the list grows: the find pane sticks inside the (now tall) two-pane grid.
+    await spacer(".cl-list", "append");
+    await page.evaluate(() => window.scrollTo(0, document.querySelector(".cl-list").getBoundingClientRect().top + window.scrollY + 600));
+    await page.waitForTimeout(100);
+    const [head, find, findSticky, pill, listTop] = await page.evaluate(() => {
+      const find = document.querySelector(".cl-find");
+      return [
+        document.querySelector(".cl-sticky").getBoundingClientRect().top,
+        find.getBoundingClientRect().top,
+        getComputedStyle(find).position === "sticky",
+        document.querySelector(".nav-pill").getBoundingClientRect().bottom,
+        document.querySelector(".cl-list").getBoundingClientRect().top,
+      ];
+    });
+    expect(listTop < 0, `the list card didn't scroll past the top (${listTop})`);
+    expect(head >= pill, `list header top ${head} under the nav pill (bottom ${pill})`);
+    expect(head < pill + 60, `list header not pinned (top ${head}, pill bottom ${pill})`);
+    if (findSticky) expect(find >= pill, `find pane top ${find} under the nav pill (bottom ${pill})`);
+    out.push(`header ${Math.round(head)} >= pill ${Math.round(pill)}` + (findSticky ? `, find ${Math.round(find)}` : ""));
+    await page.screenshot({ path: `${SHOTS}14e-channel-list-scrolled.png` });
+
+    // Back to the saved state, so leaving the page asks nothing.
+    await page.getByText("Same as the playlist").click();
+    const discard = page.getByRole("button", { name: "Discard", exact: true });
+    if (await discard.isVisible()) await discard.click();
+    await until(async () => !/Unsaved changes/.test(await innerTextOf(page.locator(".cl"))), "unsaved changes left behind");
+    return out.join("; ");
   });
   await step("Guide matches: watched channels without a guide come first; matches show what's on now", async () => {
     // NHL Network has no guide id at the provider: start it once on the Living room TV.
@@ -1057,7 +1298,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
       await card.waitFor({ timeout: 15000 });
       const t = await card.innerText();
       expect(/Refreshing the guide/.test(t) && /Download feeds/.test(t) && /\d+%/.test(t), `card: ${t}`);
-      expect((await page.locator(".topbar .nav-busy").count()) === 1, "no spinner on the EPG menu link");
+      expect((await page.locator("#sidebar .nav-busy").count()) === 1, "no spinner on the EPG menu link");
       await shot("10a-epg-refreshing");
     } finally {
       await fetch(`${PROV}/__slowguide?ms=0`);
@@ -1093,10 +1334,16 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
   await step("Settings → About shows the version (a test build is a development build)", async () => {
     await page.goto(`${B}/admin/settings#about`);
     const row = await page.locator(".about-table tr", { hasText: "Version" }).innerText();
-    expect(/TV Tender \d+\.\d+\.\d+ \(development build\)/.test(row), `version row: ${row}`);
+    expect(/Tivio Live \d+\.\d+\.\d+ \(development build\)/.test(row), `version row: ${row}`);
+    const upstream = page.locator(".about-table a", { hasText: "TV Tender" });
+    expect((await upstream.getAttribute("href")) === "https://github.com/tvtender/tvtender", "About: TV Tender link missing or wrong");
+    const source = page.locator(".about-table a", { hasText: "Source" });
+    expect((await source.getAttribute("href")) === "https://github.com/Arrgh106/TivioTvTender", "About: Source link missing or wrong");
     expect(!/What.s new/.test(row), "release-notes link on a development build");
-    await page.locator("#about").scrollIntoViewIfNeeded();
-    await shot("10c-settings-about");
+    // The window as it shows About (a full-page shot of a scrolled page draws the fixed nav pill mid-page).
+    await page.evaluate(() => document.getElementById("about").scrollIntoView());
+    await overflow(page, "10c-settings-about");
+    await page.screenshot({ path: `${SHOTS}10c-settings-about.png` });
     return row.replace(/\s+/g, " ").trim();
   });
   await step("Settings → Updates: check finds a newer release; Home shows it; monthly check on and off", async () => {
@@ -1106,12 +1353,16 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     await page.getByRole("button", { name: "Check for updates" }).click();
     await page.waitForURL(/ok=checked/);
     const status = await page.locator(".update-status").innerText();
-    expect(status.includes("TV Tender 9.9.0 is available"), `status: ${status}`);
-    expect((await page.locator('input[aria-label="Update command"]').inputValue()).includes("install.sh | sh"), "no update command");
+    expect(status.includes("TV Tender 9.9.0") && status.includes("Tivio Live"), `status: ${status}`);
+    expect(status.includes("gets it with its next release"), `status: ${status}`);
+    const how = await page.locator(".update-command").innerText();
+    expect(how.includes("ghcr.io/arrgh106/tiviotvtender-aio") && how.includes("Check for Updates") && !how.includes("install.sh"), `update hint: ${how}`);
     await page.locator("#updates").scrollIntoViewIfNeeded();
     await shot("10d-settings-updates");
     await page.goto(`${B}/admin`);
-    await page.getByText("TV Tender 9.9.0 is available").waitFor();
+    await page.getByText("TV Tender 9.9.0 is out").waitFor();
+    const homeNote = await page.locator(".msgbar", { hasText: "TV Tender 9.9.0" }).innerText();
+    expect(homeNote.includes("Tivio Live gets it with its next release"), `home update notice: ${homeNote}`);
     await shot("06b-home-update");
     await page.goto(`${B}/admin/settings#updates`);
     await page.locator('input[name="autoCheck"]').check();
@@ -1121,7 +1372,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     await page.locator('input[name="autoCheck"]').uncheck();
     await page.locator('form:has(input[name="autoCheck"])').getByRole("button", { name: "Save" }).click();
     await page.waitForURL(/ok=autoOff/);
-    return "9.9.0 found and shown with the update command; Home note; monthly check saved on, then off";
+    return "9.9.0 found and shown with how to update the container; Home note; monthly check saved on, then off";
   });
 
   // ---------- Settings → Network (a stand-in applier: e2e/applier.mjs) ----------
@@ -1193,7 +1444,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     await Promise.all([page.waitForURL(/switching=/), switchButton().click()]);
     await page.getByText("Does it work?").waitFor({ timeout: 10_000 });
     const id = new URL(page.url()).searchParams.get("switching");
-    const stranger = await browser.newContext(ctxOpts);
+    const stranger = await themed(await browser.newContext(ctxOpts));
     const other = await stranger.newPage();
     watch(other, "keep link");
     await other.goto(`${B}/network/keep?id=${"0".repeat(32)}`);
@@ -1244,13 +1495,17 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     expect(sel.startsWith("Kid"), `Belongs to shows ${sel}`);
     return "ok";
   });
-  const userCtx = await browser.newContext(phone ? ctxOpts : {});
+  const userCtx = await themed(await browser.newContext(touch ? ctxOpts : {}));
   const up = await userCtx.newPage();
   watch(up, "kid");
   await step("Kid signs in: home, Players (account), profiles", async () => {
     await login(up, "kid@test.local", "kidpassword1");
     const home = (await up.locator("main").innerText()).replace(/\s+/g, " ");
     expect(home.includes("Hi Kid") && home.includes("Local plain"), "home missing greeting or subscription");
+    const side = (await up.locator("#sidebar").textContent()).replace(/\s+/g, " ");
+    expect(side.includes("Home") && side.includes("Players") && !side.includes("People"), `kid sidebar: ${side}`);
+    const kidMenu = (await up.locator("#account-menu").textContent()).replace(/\s+/g, " ");
+    expect(kidMenu.includes("kid@test.local") && kidMenu.includes("Sign out") && !kidMenu.includes("Admin"), `kid menu: ${kidMenu}`);
     await up.goto(`${B}/account`);
     const acc = (await up.locator("main").innerText()).replace(/\s+/g, " ");
     expect(acc.includes("Phone"), "player not on account page");
@@ -1389,7 +1644,8 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
   });
   await step("Sign out", async () => {
     await page.goto(`${B}/admin`);
-    await Promise.all([page.waitForURL(/\/login/), page.click('header button:has-text("Sign out")')]);
+    await page.click('[aria-label="Account menu"]');
+    await Promise.all([page.waitForURL(/\/login/), page.click('#account-menu button:has-text("Sign out")')]);
     return "ok";
   });
 

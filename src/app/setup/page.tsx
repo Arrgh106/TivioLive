@@ -3,7 +3,8 @@ import { MessageBar } from "@/components/MessageBar";
 import { SubmitButton } from "@/components/SubmitButton";
 import { db } from "@/lib/db";
 import { completeSetup } from "./actions";
-import { Brand } from "@/components/Brand";
+import { NavPill } from "@/components/NavPill";
+import { BRAND_NAME } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
@@ -22,38 +23,40 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   const { error } = await searchParams;
 
   return (
-    <main className="center-page">
-      <div className="center-brand"><Brand height={30} /></div>
-      <div className="card setup-card">
-        <h1>Welcome to TV Tender</h1>
-        <p className="muted" style={{ marginTop: 0 }}>
-          Create the admin account. You&apos;ll add people, playlists and players after this.
-        </p>
-        <form action={completeSetup} className="stack">
-          <label>
-            Setup code
-            <input name="code" required autoFocus autoComplete="off" spellCheck={false} placeholder="ABCD-EFGH" maxLength={12} className="mono" />
-            <span className="hint">
-              Printed in the server log when the app starts:{" "}
-              <code>docker compose logs app | grep &quot;Setup code&quot;</code>
-            </span>
-          </label>
-          <label>
-            Your email
-            <input name="email" type="email" autoComplete="username" required />
-          </label>
-          <label>
-            Password
-            <input name="password" type="password" autoComplete="new-password" minLength={10} required />
-          </label>
-          <label>
-            Password again
-            <input name="confirm" type="password" autoComplete="new-password" minLength={10} required />
-          </label>
-          {error && ERRORS[error] && <MessageBar tone="error" dismissible={false}>{ERRORS[error]}</MessageBar>}
-          <SubmitButton pendingText="Creating…">Create admin account</SubmitButton>
-        </form>
-      </div>
-    </main>
+    <>
+      <NavPill home="/setup" />
+      <main className="center-page">
+        <div className="card setup-card">
+          <h1>{`Welcome to ${BRAND_NAME}`}</h1>
+          <p className="muted" style={{ marginTop: 0 }}>
+            Create the admin account. You&apos;ll add people, playlists and players after this.
+          </p>
+          <form action={completeSetup} className="stack">
+            <label>
+              Setup code
+              <input name="code" required autoFocus autoComplete="off" spellCheck={false} placeholder="ABCD-EFGH" maxLength={12} className="mono" />
+              <span className="hint">
+                Printed in the server log when the app starts:{" "}
+                <code>docker compose logs app | grep &quot;Setup code&quot;</code>
+              </span>
+            </label>
+            <label>
+              Your email
+              <input name="email" type="email" autoComplete="username" required />
+            </label>
+            <label>
+              Password
+              <input name="password" type="password" autoComplete="new-password" minLength={10} required />
+            </label>
+            <label>
+              Password again
+              <input name="confirm" type="password" autoComplete="new-password" minLength={10} required />
+            </label>
+            {error && ERRORS[error] && <MessageBar tone="error" dismissible={false}>{ERRORS[error]}</MessageBar>}
+            <SubmitButton pendingText="Creating…">Create admin account</SubmitButton>
+          </form>
+        </div>
+      </main>
+    </>
   );
 }

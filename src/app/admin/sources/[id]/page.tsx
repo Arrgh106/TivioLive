@@ -178,7 +178,7 @@ export default async function SourceDetail({
             <summary className="sync-summary">
               Last sync <Status tone={syncTone(lastLog.status)} label={syncLabel(lastLog.status)} />{" "}
               <span className="muted">{timeAgo(lastLog.startedAt)}</span>
-              {lastLog.message && <span style={{ color: "var(--text)", wordBreak: "break-word" }}> · {lastLog.message}</span>}
+              {lastLog.message && <span className="sync-message"> · {lastLog.message}</span>}
             </summary>
             <div className="table-wrap">
               <table className="dense">

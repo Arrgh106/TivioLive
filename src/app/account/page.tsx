@@ -32,9 +32,8 @@ export default async function AccountPage({
   });
 
   return (
-    <>
-      <TopBar isAdmin={session.user.role === "ADMIN"} />
-      <main className="container" style={{ maxWidth: 820 }}>
+    <TopBar isAdmin={session.user.role === "ADMIN"} email={session.user.email ?? session.user.name ?? ""}>
+      <div style={{ maxWidth: 820 }}>
         <h1>Watch on your TV</h1>
         {msg && <MessageBar tone={msg.error ? "error" : "success"}>{msg.text}</MessageBar>}
         <p className="muted" style={{ marginTop: 0 }}>
@@ -81,7 +80,7 @@ export default async function AccountPage({
           Keep these private: anyone with them can use your subscription. If a device is lost, ask your admin to revoke
           its login.
         </p>
-      </main>
-    </>
+      </div>
+    </TopBar>
   );
 }

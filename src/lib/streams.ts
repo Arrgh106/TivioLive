@@ -6,6 +6,7 @@
 import { alertSettings, evaluateAlerts } from "./alerts";
 import { db } from "./db";
 import { getAccountInfo } from "./xtream";
+import { BRAND_NAME } from "@/lib/brand";
 
 const DELAY_MS = Number(process.env.STREAMS_CHECK_DELAY_MS) || 20_000;
 /** TVs that started a channel this recently are listed as likely viewers. */
@@ -53,7 +54,7 @@ async function check(sourceId: string, starters: Set<string>) {
     const others = recent.filter((l) => !starters.has(l.id)).map((l) => `${label(l)} (${l.lastChannel ?? "a channel"}, ${ago(l.lastPlayAt!, now)})`);
     detail =
       `${started.length ? started.join(" and ") : "A player"} started a channel while ${active} of ${limit} streams were in use` +
-      (others.length ? `. Other recent starts: ${others.join("; ")}.` : ". No other player here started a channel recently: something outside TV Tender may be using the login.");
+      (others.length ? `. Other recent starts: ${others.join("; ")}.` : `. No other player here started a channel recently: something outside ${BRAND_NAME} may be using the login.`);
   }
   await db.source.update({
     where: { id: sourceId },

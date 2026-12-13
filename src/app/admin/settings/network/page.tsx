@@ -26,12 +26,13 @@ import {
   type Setup,
 } from "@/lib/network";
 import { switchNetwork } from "./actions";
+import { BRAND_NAME } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, string> = {
   domain: "Enter a domain like tv.example.com (no https://, no path).",
-  port: "Enter a port from 1024 to 65535 (not 3101, which TV Tender uses itself).",
+  port: `Enter a port from 1024 to 65535 (not 3101, which ${BRAND_NAME} uses itself).`,
   password: "That password isn't right. Nothing was changed.",
   rate: "Too many tries. Wait 15 minutes and try again.",
   noapplier: "The applier isn't running, so nothing was changed.",
@@ -75,7 +76,7 @@ export default async function NetworkPage({ searchParams }: { searchParams: Prom
         {head}
         <div className="card">
           <MessageBar tone="info" dismissible={false} title="Changes here need the applier">
-            The installer adds it: run the installer again in the server&apos;s TV Tender folder (it keeps your settings and data).
+            The installer adds it: run the installer again in the server&apos;s install folder (it keeps your settings and data).
             Until then, change the setup with the installer&apos;s <code>--reconfigure</code> option.
           </MessageBar>
           {process.env.PUBLIC_URL && (
@@ -162,7 +163,7 @@ async function CurrentSetup({ status }: { status: NetStatus }) {
   if (!s) {
     return (
       <div className="card">
-        <p style={{ margin: 0 }}>Set up by hand (no setup recorded in .env). Choose one below to let TV Tender manage it.</p>
+        <p style={{ margin: 0 }}>Set up by hand (no setup recorded in .env). Choose one below to let {BRAND_NAME} manage it.</p>
       </div>
     );
   }
@@ -230,10 +231,10 @@ async function CheckAndSwitch({ status, setup, domain, port }: { status: NetStat
     todo.push("Restart each TV once and check Tailscale reconnects by itself.");
   }
   if (setup === "vps/tailscale") {
-    todo.push(<>Make Docker start after Tailscale (TV Tender listens on the Tailscale address only). On the server: <code>sudo mkdir -p /etc/systemd/system/docker.service.d && printf &apos;[Unit]\nAfter=tailscaled.service\nWants=tailscaled.service\n&apos; | sudo tee /etc/systemd/system/docker.service.d/tailscale.conf && sudo systemctl daemon-reload</code></>);
+    todo.push(<>Make Docker start after Tailscale ({BRAND_NAME} listens on the Tailscale address only). On the server: <code>sudo mkdir -p /etc/systemd/system/docker.service.d && printf &apos;[Unit]\nAfter=tailscaled.service\nWants=tailscaled.service\n&apos; | sudo tee /etc/systemd/system/docker.service.d/tailscale.conf && sudo systemctl daemon-reload</code></>);
   }
   if (setup.endsWith("/proxy")) {
-    todo.push(<>Point your reverse proxy for {domain} at <code>127.0.0.1:3101</code>, and have it set <code>X-Real-IP</code> to the visitor&apos;s address (sign-in limits use it). Do this before switching: TV Tender&apos;s own proxy stops.</>);
+    todo.push(<>Point your reverse proxy for {domain} at <code>127.0.0.1:3101</code>, and have it set <code>X-Real-IP</code> to the visitor&apos;s address (sign-in limits use it). Do this before switching: {BRAND_NAME}&apos;s own proxy stops.</>);
   }
 
   return (
@@ -268,7 +269,7 @@ async function CheckAndSwitch({ status, setup, domain, port }: { status: NetStat
               <input type="hidden" name="domain" value={needsDomain(setup) ? domain : ""} />
               <input type="hidden" name="port" value={needsPort(setup) ? port : ""} />
               <p className="muted" style={{ margin: "0 0 8px", fontSize: 13 }}>
-                TV Tender restarts (about a minute). Then you have {KEEP_MINUTES} minutes to press Keep; if you don&apos;t, or the new
+                {BRAND_NAME} restarts (about a minute). Then you have {KEEP_MINUTES} minutes to press Keep; if you don&apos;t, or the new
                 setup doesn&apos;t start, the current one comes back by itself.
               </p>
               <div className="row-form">
