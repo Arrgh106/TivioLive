@@ -164,7 +164,9 @@ export APP_SECRET
 unset POSTGRES_PASSWORD APP_DB_PASSWORD TRUSTED_PROXIES
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=320}"
 export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
-export HOSTNAME=127.0.0.1 PORT=3000
+# 0.0.0.0 as in the upstream image: with a specific address Next.js builds redirects from it
+# (http://localhost:3000/login) instead of keeping them relative. Port 3000 isn't published; only Caddy's 3100 is.
+export HOSTNAME=0.0.0.0 PORT=3000
 export HOME=/home/node
 
 cd /app
