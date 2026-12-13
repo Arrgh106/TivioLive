@@ -16,8 +16,8 @@ On Unraid use the template [unraid/tvtender-aio.xml](../unraid/tvtender-aio.xml)
 
 | Path | What |
 | --- | --- |
-| `secrets.env` | `POSTGRES_PASSWORD` and `APP_SECRET`, generated on first start. **Back it up separately**: provider logins in the database can't be read without `APP_SECRET`. |
-| `postgres/` | the database. Owned by `PUID`:`PGID` (default 99:100). |
+| `secrets.env` | database passwords and `APP_SECRET`, generated on first start, root-only. **Back it up separately**: provider logins in the database can't be read without `APP_SECRET`. |
+| `postgres/` | the database. Owned by `PUID`:`PGID` (default 99:100); everything else in `/config` belongs to root. |
 | `backups/` | dumps from `docker exec tvtender backup` (newest 14 kept). |
 
 ## Settings
@@ -27,14 +27,14 @@ The variables from the main README work the same (`PUBLIC_URL`, `PLAYER_HTTP_URL
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `PUID`, `PGID` | `99`, `100` | owner of `/config` |
-| `TRUSTED_PROXIES` | `private_ranges` | addresses whose `X-Forwarded-For` is believed, i.e. your reverse proxy (Caddy syntax) |
+| `PUID`, `PGID` | `99`, `100` | owner of `/config/postgres` (the database process) |
+| `TRUSTED_PROXIES` | – (none) | your reverse proxy's addresses or ranges, separated by spaces; only these may tell the visitor's address with `X-Forwarded-For` |
 | `APP_SECRET` | – | only to bring over an existing install's secret; otherwise generated |
 
 There is no applier, so **Admin → Settings → Network can't switch setups** here. For TVs in other homes, put
 your own reverse proxy (Nginx Proxy Manager, …) with HTTPS in front of port 3100 and set `PUBLIC_URL`. Sign-in
 rate limits use the visitor's address: the built-in Caddy takes it from `X-Forwarded-For` when the request
-comes from `TRUSTED_PROXIES`. Keep the proxy's access log free of player URLs (they carry logins).
+comes from `TRUSTED_PROXIES` (the Unraid template sets `172.17.0.0/16`, the Docker bridge network NPM forwards from). Keep the proxy's access log free of player URLs (they carry logins).
 
 ## Backup and restore
 
@@ -45,8 +45,9 @@ docker exec tvtender backup                                   # writes /config/b
 Restore (with the same `secrets.env` in place):
 
 ```sh
-docker exec tvtender sh -c '. /config/secrets.env; export PGPASSWORD=$POSTGRES_PASSWORD
-  dropdb -h 127.0.0.1 -U tvtender --force tvtender && createdb -h 127.0.0.1 -U tvtender tvtender &&
+docker exec tvtender bash -c '. /usr/local/lib/tvtender-aio/secrets.sh; read_secrets; export PGPASSWORD=$POSTGRES_PASSWORD
+  dropdb -h 127.0.0.1 -U postgres --force tvtender && createdb -h 127.0.0.1 -U postgres -O tvtender tvtender &&
+  PGPASSWORD=$APP_DB_PASSWORD
   pg_restore -h 127.0.0.1 -U tvtender -d tvtender --no-owner /config/backups/tvtender-YYYYMMDD-HHMMSS.dump'
 docker restart tvtender                                       # then Admin → EPG → Refresh now
 ```

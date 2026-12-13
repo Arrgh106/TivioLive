@@ -45,7 +45,10 @@ jobs:
       - name: First start
         run: |
           mkdir -p /tmp/config
-          docker run -d --name t -p 3100:3100 -e PUID=1001 -e PGID=1001 -v /tmp/config:/config tvtender-aio:test
+          # The Unraid template's settings: PUID/PGID 99:100 (the defaults) and its ExtraParams.
+          docker run -d --name t -p 3100:3100 -e TRUSTED_PROXIES=172.17.0.0/16 \
+            --stop-timeout 60 --security-opt no-new-privileges:true --memory=768m \
+            -v /tmp/config:/config tvtender-aio:test
           for i in $(seq 1 90); do
             [ "$(docker inspect -f '{{.State.Health.Status}}' t)" = healthy ] && break
             [ "$(docker inspect -f '{{.State.Running}}' t)" = true ] || { docker logs t; exit 1; }
@@ -56,12 +59,16 @@ jobs:
           curl -fsS http://127.0.0.1:3100/api/health
           docker logs t 2>&1 | grep -q "Setup code:"
           sudo test -s /tmp/config/secrets.env
-          [ "$(sudo stat -c '%u:%g %a' /tmp/config/secrets.env)" = "1001:1001 600" ]
-          [ "$(sudo stat -c '%u:%g' /tmp/config/postgres)" = "1001:1001" ]
+          [ "$(sudo stat -c '%u:%g %a' /tmp/config/secrets.env)" = "0:0 600" ]
+          [ "$(sudo stat -c '%u:%g' /tmp/config)" = "0:0" ]
+          [ "$(sudo stat -c '%u:%g' /tmp/config/postgres)" = "99:100" ]
           # Only Caddy listens on the network; app and database stay on 127.0.0.1.
           docker exec t sh -c 'cat /proc/net/tcp /proc/net/tcp6' | awk '$4=="0A" {print $2}' | sort -u | tee /tmp/listen
           grep -q ':0C1C$' /tmp/listen
           ! grep -v -e '^0100007F:' -e '^00000000000000000000000001000000:' /tmp/listen | grep -qv ':0C1C$'
+
+      - name: Roles, processes, Caddy environment
+        run: docker exec -i t bash < .github/aio-checks.sh
 
       - name: Backup
         run: |
@@ -80,6 +87,7 @@ jobs:
           [ "$before" = "$(sudo cat /tmp/config/secrets.env)" ]
           [ "$(docker logs t 2>&1 | grep -c 'creating the database')" = 1 ]
           docker logs t 2>&1 | grep -q "\[aio\] stopped"
+          [ "$(docker inspect -f '{{.State.OOMKilled}}' t)" = false ]
 
       - name: Clean stop
         run: |

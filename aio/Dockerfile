@@ -47,7 +47,7 @@ ENV APP_COMMIT=$APP_COMMIT
 ARG APP_VERSION=
 ENV APP_VERSION=$APP_VERSION
 COPY --chown=node:node scripts ./scripts
-COPY aio/Caddyfile /etc/caddy/Caddyfile
+COPY aio/secrets.sh /usr/local/lib/tvtender-aio/secrets.sh
 COPY aio/entrypoint.sh /usr/local/bin/tvtender-aio
 COPY aio/backup.sh /usr/local/bin/backup
 RUN chmod 755 /usr/local/bin/tvtender-aio /usr/local/bin/backup
