@@ -170,6 +170,19 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     await shot("01-home-empty");
     return nav;
   });
+  await step("Branding: title says Tivio Live, header brand is labelled, Inter is the body font", async () => {
+    await page.goto(`${B}/admin`);
+    const title = await page.title();
+    expect(title.includes("Tivio Live"), `title is "${title}"`);
+    const label = await page.locator("header .brand svg").first().getAttribute("aria-label");
+    expect(label === "Tivio Live", `brand aria-label is "${label}"`);
+    const fam = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+    expect(/inter/i.test(fam), `body font-family is ${fam}`);
+    await page.evaluate(() => document.fonts.ready);
+    const loaded = await page.evaluate(() => [...document.fonts].some((f) => /inter/i.test(f.family) && f.status === "loaded"));
+    expect(loaded, "Inter font file not loaded");
+    return fam.slice(0, 60);
+  });
 
   // ---------- Playlists ----------
   async function addPlaylist({ type, name, urls, username, password, url }) {
