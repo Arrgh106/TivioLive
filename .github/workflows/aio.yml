@@ -50,12 +50,12 @@ jobs:
             --stop-timeout 60 --security-opt no-new-privileges:true --memory=768m \
             -v /tmp/config:/config tvtender-aio:test
           for i in $(seq 1 90); do
-            [ "$(docker inspect -f '{{.State.Health.Status}}' t)" = healthy ] && break
-            [ "$(docker inspect -f '{{.State.Running}}' t)" = true ] || { docker logs t; exit 1; }
+            [ "$(docker inspect -f '{{.State.Health.Status}}' tvt)" = healthy ] && break
+            [ "$(docker inspect -f '{{.State.Running}}' tvt)" = true ] || { docker logs tvt; exit 1; }
             sleep 2
           done
           docker logs tvt
-          [ "$(docker inspect -f '{{.State.Health.Status}}' t)" = healthy ]
+          [ "$(docker inspect -f '{{.State.Health.Status}}' tvt)" = healthy ]
           curl -fsS http://127.0.0.1:3100/api/health
           docker logs tvt 2>&1 | grep -q "Setup code:"
           sudo test -s /tmp/config/secrets.env
@@ -80,20 +80,20 @@ jobs:
           before="$(sudo cat /tmp/config/secrets.env)"
           docker restart -t 30 tvt
           for i in $(seq 1 60); do
-            [ "$(docker inspect -f '{{.State.Health.Status}}' t)" = healthy ] && break
+            [ "$(docker inspect -f '{{.State.Health.Status}}' tvt)" = healthy ] && break
             sleep 2
           done
-          [ "$(docker inspect -f '{{.State.Health.Status}}' t)" = healthy ]
+          [ "$(docker inspect -f '{{.State.Health.Status}}' tvt)" = healthy ]
           [ "$before" = "$(sudo cat /tmp/config/secrets.env)" ]
           [ "$(docker logs tvt 2>&1 | grep -c 'creating the database')" = 1 ]
           docker logs tvt 2>&1 | grep -q "\[aio\] stopped"
-          [ "$(docker inspect -f '{{.State.OOMKilled}}' t)" = false ]
+          [ "$(docker inspect -f '{{.State.OOMKilled}}' tvt)" = false ]
 
       - name: Clean stop
         run: |
           docker stop -t 30 tvt
           docker logs tvt 2>&1 | tail -n 20
-          [ "$(docker inspect -f '{{.State.ExitCode}}' t)" = 0 ]
+          [ "$(docker inspect -f '{{.State.ExitCode}}' tvt)" = 0 ]
           [ "$(docker logs tvt 2>&1 | grep -c 'database system is shut down')" = 2 ]
 
       - name: Publish
