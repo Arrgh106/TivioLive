@@ -27,7 +27,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       <NavPill home="/setup" />
       <main className="center-page">
         <div className="card setup-card">
-          <h1>Welcome to {BRAND_NAME}</h1>
+          <h1>{`Welcome to ${BRAND_NAME}`}</h1>
           <p className="muted" style={{ marginTop: 0 }}>
             Create the admin account. You&apos;ll add people, playlists and players after this.
           </p>
