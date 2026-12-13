@@ -1,0 +1,109 @@
+name: All-in-one image
+
+# Builds aio/Dockerfile (app + PostgreSQL + Caddy in one container), starts it, checks first start, restart,
+# backup and a clean stop, and publishes it from main as ghcr.io/<owner>/tiviotvtender-aio.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: aio-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  aio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/tiviotvtender-aio
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: aio/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: tvtender-aio:test
+          build-args: |
+            APP_COMMIT=${{ github.sha }}
+          cache-from: type=gha,scope=aio
+          cache-to: type=gha,scope=aio,mode=max
+
+      - name: First start
+        run: |
+          mkdir -p /tmp/config
+          docker run -d --name t -p 3100:3100 -e PUID=1001 -e PGID=1001 -v /tmp/config:/config tvtender-aio:test
+          for i in $(seq 1 90); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' t)" = healthy ] && break
+            [ "$(docker inspect -f '{{.State.Running}}' t)" = true ] || { docker logs t; exit 1; }
+            sleep 2
+          done
+          docker logs t
+          [ "$(docker inspect -f '{{.State.Health.Status}}' t)" = healthy ]
+          curl -fsS http://127.0.0.1:3100/api/health
+          docker logs t 2>&1 | grep -q "Setup code:"
+          sudo test -s /tmp/config/secrets.env
+          [ "$(sudo stat -c '%u:%g %a' /tmp/config/secrets.env)" = "1001:1001 600" ]
+          [ "$(sudo stat -c '%u:%g' /tmp/config/postgres)" = "1001:1001" ]
+          # Only Caddy listens on the network; app and database stay on 127.0.0.1.
+          docker exec t sh -c 'cat /proc/net/tcp /proc/net/tcp6' | awk '$4=="0A" {print $2}' | sort -u | tee /tmp/listen
+          grep -q ':0C1C$' /tmp/listen
+          ! grep -v -e '^0100007F:' -e '^00000000000000000000000001000000:' /tmp/listen | grep -qv ':0C1C$'
+
+      - name: Backup
+        run: |
+          docker exec t backup
+          sudo sh -c 'ls -l /tmp/config/backups/; test -s /tmp/config/backups/tvtender-*.dump'
+
+      - name: Restart keeps data and secrets
+        run: |
+          before="$(sudo cat /tmp/config/secrets.env)"
+          docker restart -t 30 t
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' t)" = healthy ] && break
+            sleep 2
+          done
+          [ "$(docker inspect -f '{{.State.Health.Status}}' t)" = healthy ]
+          [ "$before" = "$(sudo cat /tmp/config/secrets.env)" ]
+          [ "$(docker logs t 2>&1 | grep -c 'creating the database')" = 1 ]
+          docker logs t 2>&1 | grep -q "\[aio\] stopped"
+
+      - name: Clean stop
+        run: |
+          docker stop -t 30 t
+          docker logs t 2>&1 | tail -n 20
+          [ "$(docker inspect -f '{{.State.ExitCode}}' t)" = 0 ]
+          [ "$(docker logs t 2>&1 | grep -c 'database system is shut down')" = 2 ]
+
+      - name: Publish
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: aio/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            APP_COMMIT=${{ github.sha }}
+          cache-from: type=gha,scope=aio

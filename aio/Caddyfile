@@ -1,0 +1,19 @@
+# The only listener facing the network. Sets X-Real-IP, which the sign-in rate limits rely on
+# (src/lib/client-ip.ts), overwriting anything a visitor sends.
+# Behind a reverse proxy (Nginx Proxy Manager, …) the visitor's address comes from X-Forwarded-For, but only
+# when the request arrives from an address in TRUSTED_PROXIES (default: private ranges). Strict mode takes the
+# right-most untrusted address, so a visitor can't slip in their own.
+{
+	admin off
+	auto_https off
+	servers {
+		trusted_proxies static {$TRUSTED_PROXIES:private_ranges}
+		trusted_proxies_strict
+	}
+}
+
+:3100 {
+	reverse_proxy 127.0.0.1:3000 {
+		header_up X-Real-IP {client_ip}
+	}
+}
