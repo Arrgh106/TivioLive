@@ -258,13 +258,15 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     return out.join(", ");
   });
   await step("Login and setup pages show the nav pill with the theme toggle", async () => {
-    const ctx = await browser.newContext(ctxOpts);
+    const ctx = await themed(await browser.newContext(ctxOpts));
     const p = await ctx.newPage();
     try {
       await p.goto(`${B}/login`);
       expect((await p.locator('header .nav-pill [data-theme-toggle][aria-label="Switch theme"]').count()) === 1, "no theme toggle in the pill");
       expect((await p.locator('header .nav-wordmark svg[aria-label="Tivio Live"]').count()) === 1, "no wordmark in the pill");
       expect((await p.locator('[aria-label="Account menu"], #sidebar').count()) === 0, "menu or sidebar on the login page");
+      await overflow(p, "00b-login");
+      await p.screenshot({ path: `${SHOTS}00b-login.png`, fullPage: true });
       return "ok";
     } finally { await ctx.close(); }
   });
@@ -795,6 +797,67 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     expect(all.length === 7, `back to playlist: ${all.length}`);
     return "5 channels in 2 categories, export + load round trip";
   });
+  await step("Channel-list editor: sticky controls stay clear of the nav pill and the menu button", async () => {
+    await page.goto(`${B}/admin/users`);
+    const href = await playerRow("Mom", "Living room").locator("a.player-channels").getAttribute("href");
+    await page.goto(B + href);
+    await page.locator(".cl-mode").waitFor();
+    const out = [];
+    // A tall spacer (test only, gone with the next page load) makes the window scroll past the sticky parts.
+    const spacer = (sel, where) => page.evaluate(([sel, where]) => {
+      const sp = document.createElement("div");
+      sp.className = "e2e-spacer";
+      sp.style.height = "3000px";
+      document.querySelector(sel)[where](sp);
+    }, [sel, where]);
+    const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+    // "Same as the playlist": the save bar sticks to the bottom; below 1280px the menu button must not cover it.
+    if (!(await page.locator(".cl-savebar").count())) await page.getByText("Same as the playlist").click();
+    await spacer(".cl-savebar", "before");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const [bar, fab, vh] = await page.evaluate(() => {
+      const r = (el) => el && el.getBoundingClientRect().toJSON();
+      const f = document.querySelector("button.menu-fab");
+      return [r(document.querySelector(".cl-savebar")), f && getComputedStyle(f).display !== "none" ? r(f) : null, window.innerHeight];
+    });
+    expect(bar.bottom <= vh + 1 && bar.top < vh, `save bar not stuck to the bottom: ${JSON.stringify(bar)} (window ${vh})`);
+    expect(device === "desktop" ? !fab : !!fab, `menu button shown: ${!!fab}`);
+    if (fab) expect(!overlap(bar, fab), `menu button ${JSON.stringify(fab)} covers the save bar ${JSON.stringify(bar)}`);
+    out.push(fab ? `save bar left ${Math.round(bar.left)} > menu button right ${Math.round(fab.right)}` : "no menu button");
+    await page.evaluate(() => document.querySelectorAll(".e2e-spacer").forEach((el) => el.remove()));
+
+    // "Its own channel list": scrolled down, the list header (count, Save) and the find pane stay below the pill.
+    await page.getByText("Its own channel list").click();
+    await page.locator(".cl-sticky").waitFor();
+    // Only the list grows: the find pane sticks inside the (now tall) two-pane grid.
+    await spacer(".cl-list", "append");
+    await page.evaluate(() => window.scrollTo(0, document.querySelector(".cl-list").getBoundingClientRect().top + window.scrollY + 600));
+    await page.waitForTimeout(100);
+    const [head, find, findSticky, pill, listTop] = await page.evaluate(() => {
+      const find = document.querySelector(".cl-find");
+      return [
+        document.querySelector(".cl-sticky").getBoundingClientRect().top,
+        find.getBoundingClientRect().top,
+        getComputedStyle(find).position === "sticky",
+        document.querySelector(".nav-pill").getBoundingClientRect().bottom,
+        document.querySelector(".cl-list").getBoundingClientRect().top,
+      ];
+    });
+    expect(listTop < 0, `the list card didn't scroll past the top (${listTop})`);
+    expect(head >= pill, `list header top ${head} under the nav pill (bottom ${pill})`);
+    expect(head < pill + 60, `list header not pinned (top ${head}, pill bottom ${pill})`);
+    if (findSticky) expect(find >= pill, `find pane top ${find} under the nav pill (bottom ${pill})`);
+    out.push(`header ${Math.round(head)} >= pill ${Math.round(pill)}` + (findSticky ? `, find ${Math.round(find)}` : ""));
+    await page.screenshot({ path: `${SHOTS}14e-channel-list-scrolled.png` });
+
+    // Back to the saved state, so leaving the page asks nothing.
+    await page.getByText("Same as the playlist").click();
+    const discard = page.getByRole("button", { name: "Discard", exact: true });
+    if (await discard.isVisible()) await discard.click();
+    await until(async () => !/Unsaved changes/.test(await innerTextOf(page.locator(".cl"))), "unsaved changes left behind");
+    return out.join("; ");
+  });
   await step("Guide matches: watched channels without a guide come first; matches show what's on now", async () => {
     // NHL Network has no guide id at the provider: start it once on the Living room TV.
     const nhl = await admin.request.get(`${B}/live/${living.username}/${living.password}/105.ts`, { maxRedirects: 0 });
@@ -1291,12 +1354,15 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     await page.waitForURL(/ok=checked/);
     const status = await page.locator(".update-status").innerText();
     expect(status.includes("TV Tender 9.9.0") && status.includes("Tivio Live"), `status: ${status}`);
-    expect((await page.locator('input[aria-label="Update command"]').inputValue()).includes("install.sh | sh"), "no update command");
+    expect(status.includes("gets it with its next release"), `status: ${status}`);
+    const how = await page.locator(".update-command").innerText();
+    expect(how.includes("ghcr.io/arrgh106/tiviotvtender-aio") && how.includes("Check for Updates") && !how.includes("install.sh"), `update hint: ${how}`);
     await page.locator("#updates").scrollIntoViewIfNeeded();
     await shot("10d-settings-updates");
     await page.goto(`${B}/admin`);
     await page.getByText("TV Tender 9.9.0 is out").waitFor();
-    expect((await page.locator(".msgbar", { hasText: "TV Tender 9.9.0" }).innerText()).includes("Tivio Live"), "home update notice lacks Tivio Live");
+    const homeNote = await page.locator(".msgbar", { hasText: "TV Tender 9.9.0" }).innerText();
+    expect(homeNote.includes("Tivio Live gets it with its next release"), `home update notice: ${homeNote}`);
     await shot("06b-home-update");
     await page.goto(`${B}/admin/settings#updates`);
     await page.locator('input[name="autoCheck"]').check();
@@ -1306,7 +1372,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     await page.locator('input[name="autoCheck"]').uncheck();
     await page.locator('form:has(input[name="autoCheck"])').getByRole("button", { name: "Save" }).click();
     await page.waitForURL(/ok=autoOff/);
-    return "9.9.0 found and shown with the update command; Home note; monthly check saved on, then off";
+    return "9.9.0 found and shown with how to update the container; Home note; monthly check saved on, then off";
   });
 
   // ---------- Settings → Network (a stand-in applier: e2e/applier.mjs) ----------

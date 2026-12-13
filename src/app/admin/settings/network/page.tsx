@@ -76,7 +76,7 @@ export default async function NetworkPage({ searchParams }: { searchParams: Prom
         {head}
         <div className="card">
           <MessageBar tone="info" dismissible={false} title="Changes here need the applier">
-            The installer adds it: run the installer again in the server&apos;s {BRAND_NAME} folder (it keeps your settings and data).
+            The installer adds it: run the installer again in the server&apos;s install folder (it keeps your settings and data).
             Until then, change the setup with the installer&apos;s <code>--reconfigure</code> option.
           </MessageBar>
           {process.env.PUBLIC_URL && (

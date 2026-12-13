@@ -85,7 +85,7 @@ export default async function AdminHome() {
 
       {upd.available && (
         <MessageBar tone="info">
-          TV Tender {upd.latest} is out. {BRAND_NAME} picks it up with the next update of this server (this server runs {upd.current}). <Link href="/admin/settings#updates">How to update</Link>
+          TV Tender {upd.latest} is out. {BRAND_NAME} gets it with its next release (this server runs {upd.current}). <Link href="/admin/settings#updates">How to update</Link>
         </MessageBar>
       )}
 

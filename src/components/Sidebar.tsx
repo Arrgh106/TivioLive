@@ -1,3 +1,4 @@
+import { DrawerAutoClose } from "./DrawerAutoClose";
 import { SideLink } from "./SideLink";
 
 export type SidebarLink = { href: string; label: React.ReactNode; exact?: boolean; title?: string };
@@ -5,7 +6,7 @@ export type SidebarLink = { href: string; label: React.ReactNode; exact?: boolea
 /**
  * Signed-in section navigation (Tivio's #sidebar): in the flow from 1280px, below that a drawer from the
  * left behind the floating menu button. Both are an HTML popover, so Esc and an outside click close the
- * drawer without script; SideLink closes it after a click.
+ * drawer without script; SideLink closes it after a click, DrawerAutoClose when the window grows past 1280px.
  */
 export function Sidebar({ title, email, links }: { title: string; email?: string; links: SidebarLink[] }) {
   return (
@@ -40,6 +41,7 @@ export function Sidebar({ title, email, links }: { title: string; email?: string
           <path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" />
         </svg>
       </button>
+      <DrawerAutoClose />
     </>
   );
 }

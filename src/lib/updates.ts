@@ -1,11 +1,11 @@
 // Update check: asks GitHub for the newest TV Tender release. Only when an admin clicks "Check for updates" or has
 // turned on the monthly check (off by default). It sends nothing about this server beyond the request itself.
-// Nothing is installed: the admin updates by running the installer again (README → Updating).
+// Nothing is installed: Tivio Live gets a TV Tender release with its own next release, and the admin then
+// updates the container image.
 import { db } from "./db";
 import { appVersion } from "./version";
 
 const LATEST = process.env.UPDATE_CHECK_URL || "https://api.github.com/repos/tvtender/tvtender/releases/latest";
-export const UPDATE_COMMAND = "curl -fsSL https://github.com/tvtender/tvtender/releases/latest/download/install.sh | sh";
 const MONTH_MS = 30 * 24 * 60 * 60_000;
 
 /** 1 when a is newer than b, -1 when older, 0 when the same ("1.10.0" > "1.9.2", "0.9.0" > "0.9.0-rc.2" > "0.9.0-rc.1"). */

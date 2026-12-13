@@ -650,7 +650,8 @@ details.sports-settings .rule .sub { display: block; color: var(--muted); font-s
 .cl-panes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 12px; margin-top: 12px; align-items: start; }
 .cl-panes > .card { margin: 0; }
 .cl-panes h2 { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
-.cl-find { position: sticky; top: 12px; z-index: 3; }
+/* Sticky tops clear the fixed nav pill (its bottom edge sits at about 4.4rem). */
+.cl-find { position: sticky; top: calc(5.5rem + 12px); z-index: 3; }
 .cl-search { position: relative; }
 .cl-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .cl-search input { width: 100%; padding-left: 36px; }
@@ -696,6 +697,11 @@ button.link.danger-link { color: var(--danger); }
 .cl-row-actions .icon-btn:disabled { opacity: 0.3; }
 .cl-savebar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 1rem; box-shadow: var(--shadow-pop); }
 .cl-savebar.dirty { border-color: var(--fg); }
+/* Below 1280px the floating menu button sits bottom left (right edge 4.5rem from the window's edge): the save
+   bar starts at 5rem, whatever the content padding (1.25rem, 2rem from 640px, 3rem from 1024px). */
+@media (max-width: 79.99rem) { .cl-savebar { margin-left: 3.75rem; } }
+@media (min-width: 40rem) and (max-width: 79.99rem) { .cl-savebar { margin-left: 3rem; } }
+@media (min-width: 64rem) and (max-width: 79.99rem) { .cl-savebar { margin-left: 2rem; } }
 .cl-savebar.dirty .muted { color: var(--fg); }
 @media (max-width: 800px) {
   .cl-mode, .cl-panes { grid-template-columns: 1fr; }
@@ -717,9 +723,9 @@ button.cl-num:hover { border-color: var(--field-border); color: var(--fg); backg
 .cl-menu-label { font-size: 12px; color: var(--muted); padding: 6px 8px 2px; border-top: 1px solid var(--line-soft); margin-top: 4px; }
 @keyframes cl-flash { from { background: color-mix(in srgb, var(--accent) 30%, transparent); } to { background: transparent; } }
 .cl-items li.flash { animation: cl-flash 1.2s ease-out; }
-/* Header of the "On this player" card: pinned to the top of the window while the list scrolls.
+/* Header of the "On this player" card: pinned below the nav pill while the list scrolls.
    Opaque: the card's tint laid over the page colour. */
-.cl-sticky { position: sticky; top: 0; z-index: 7; margin: 0 -1.25rem; padding: 8px 1.25rem 2px; background: linear-gradient(var(--surface), var(--surface)), var(--bg); border-radius: var(--radius-card) var(--radius-card) 0 0; border-bottom: 1px solid transparent; }
+.cl-sticky { position: sticky; top: 5.5rem; z-index: 7; margin: 0 -1.25rem; padding: 8px 1.25rem 2px; background: linear-gradient(var(--surface), var(--surface)), var(--bg); border-radius: var(--radius-card) var(--radius-card) 0 0; border-bottom: 1px solid transparent; }
 .cl-sticky.dirty { box-shadow: inset 0 -2px 0 var(--fg); }
 .cl-list-head { flex-wrap: wrap; row-gap: 6px; }
 .cl-save-state { font-size: 13px; color: var(--muted); }
@@ -744,8 +750,7 @@ button.cl-num:hover { border-color: var(--field-border); color: var(--fg); backg
 .setting-row .sub { display: block; font-size: 12px; color: var(--muted); line-height: 16px; margin-top: 2px; max-width: 640px; }
 .update-status { display: flex; align-items: flex-start; gap: 8px; }
 .update-status > svg { flex: none; margin-top: 1px; }
-.update-command { display: block; margin-top: 12px; }
-.update-command .sub { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.update-command { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
 .code-input { width: 100%; font-family: var(--font-mono); font-size: 13px; }
 .setting-row.stacked { flex-direction: column; align-items: stretch; gap: 8px; }
 .setting-row textarea { max-width: 420px; font-family: var(--font-mono); }
