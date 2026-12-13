@@ -231,6 +231,17 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
       expect(h1 >= pill, `${path}: h1 top ${h1} above pill bottom ${pill}`);
       out.push(`${path} ${Math.round(h1)}>=${Math.round(pill)}`);
     }
+    // In-page anchors (e.g. redirects to #guide) scroll their target clear of the fixed pill.
+    await page.goto(`${B}/admin/settings#guide`);
+    await page.waitForTimeout(300);
+    const [g, pill] = await page.evaluate(() => [
+      document.getElementById("guide")?.getBoundingClientRect().top ?? -1,
+      document.querySelector(".nav-pill")?.getBoundingClientRect().bottom ?? 1e9,
+    ]);
+    const scrolled = await page.evaluate(() => window.scrollY);
+    expect(scrolled > 0, "/admin/settings#guide did not scroll to the anchor");
+    expect(g >= pill, `#guide top ${g} above pill bottom ${pill}`);
+    out.push(`#guide ${Math.round(g)}>=${Math.round(pill)}`);
     return out.join(", ");
   });
   await step("Login and setup pages show the nav pill with the theme toggle", async () => {

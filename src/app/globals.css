@@ -144,6 +144,8 @@ html {
   font-feature-settings: "cv11", "ss03";
   /* Always reserve the scrollbar's space, so centred content doesn't jump between pages. */
   scrollbar-gutter: stable;
+  /* In-page anchors (#guide …) stop below the fixed nav pill (its bottom is at about 4.4rem). */
+  scroll-padding-top: 6rem;
 }
 
 body {
