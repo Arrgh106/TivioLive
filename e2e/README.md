@@ -27,3 +27,4 @@ Options (environment variables):
 | `E2E_SKIP_BUILD` | unset | `1` reuses the existing `.next/standalone` build |
 | `E2E_BROWSER` | `chrome` | `msedge`, or `chromium` (run `npx playwright install chromium` first) |
 | `E2E_APP_PORT` / `E2E_PG_PORT` / `E2E_PROVIDER_PORT` | 3199 / 54329 / 54400 | change if they clash |
+| `E2E_THEME` | unset | `light` or `dark`: stored as the theme choice before every page load (otherwise the browser's colour scheme applies); screenshots go to `shots-light/` or `shots-dark/` |

@@ -28,7 +28,7 @@ export function Brand({ height = 22 }: { height?: number }) {
       <path d="M43 11v13" />
       <circle cx="55.5" cy="17.5" r="6.5" />
       <circle cx="18" cy="4.25" r="2.25" fill="currentColor" stroke="none" />
-      <circle cx="43" cy="4.25" r="2.25" fill="#8B7CFF" stroke="none" />
+      <circle cx="43" cy="4.25" r="2.25" style={{ fill: "var(--accent)" }} stroke="none" />
       <g opacity="0.55">
         <path d="M76 4v20" />
         <path d="M85 11v13" />

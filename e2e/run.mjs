@@ -8,7 +8,8 @@
 //
 // Usage (from the repo root):  cd e2e && npm install && npm test
 // Options (env): E2E_SKIP_BUILD=1, E2E_PHONE=1 (phone-size screen, screenshots in shots-phone/), E2E_BROWSER=chrome|msedge|chromium (default chrome; "chromium"
-// needs `npx playwright install chromium` once), E2E_APP_PORT, E2E_PG_PORT, E2E_PROVIDER_PORT.
+// needs `npx playwright install chromium` once), E2E_APP_PORT, E2E_PG_PORT, E2E_PROVIDER_PORT,
+// E2E_THEME=light|dark (stored theme choice on every page; screenshots in shots-light/ or shots-dark/).
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { cpSync, existsSync, rmSync } from "node:fs";
@@ -26,6 +27,8 @@ const appPort = Number(process.env.E2E_APP_PORT ?? 3199);
 const pgPort = Number(process.env.E2E_PG_PORT ?? 54329);
 const providerPort = Number(process.env.E2E_PROVIDER_PORT ?? 54400);
 const browser = process.env.E2E_BROWSER ?? "chrome";
+const theme = process.env.E2E_THEME;
+if (theme && theme !== "light" && theme !== "dark") throw new Error(`E2E_THEME must be light or dark, not "${theme}"`);
 const base = `http://127.0.0.1:${appPort}`;
 const ADMIN = { email: "admin@test.local", password: "testpassword1" }; // must match checks.mjs
 
@@ -115,13 +118,14 @@ ${boot}`);
   const { results, problems } = await runChecks({
     base,
     provider: `http://127.0.0.1:${providerPort}`,
-    shotsDir: join(here, process.env.E2E_PHONE === "1" ? "shots-phone" : "shots") + sep,
+    shotsDir: join(here, (process.env.E2E_PHONE === "1" ? "shots-phone" : "shots") + (theme ? `-${theme}` : "")) + sep,
     phone: process.env.E2E_PHONE === "1",
     channel: browser === "chromium" ? undefined : browser,
     appLog: () => appLog,
     setupCode,
     admin: ADMIN,
     applier,
+    theme,
   });
 
   console.log("");

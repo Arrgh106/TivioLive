@@ -10,7 +10,7 @@ import { chromium } from "playwright";
  *   base: the hub's URL; provider: the fake provider's URL; shotsDir: where screenshots go (ends with
  *   a path separator); channel: "chrome"/"msedge" to use an installed browser, or unset for Playwright's.
  */
-export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, channel, phone = false, appLog = () => "", setupCode, admin: firstAdmin, applier }) {
+export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, channel, phone = false, appLog = () => "", setupCode, admin: firstAdmin, applier, theme }) {
   fs.mkdirSync(SHOTS, { recursive: true });
   const results = [];
   const problems = [];
@@ -59,7 +59,12 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
   const browser = await chromium.launch({ channel, headless: true });
   // Phone mode: a 390px-wide touch screen, and every screenshot also checks for sideways scrolling.
   const ctxOpts = phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 900 } };
-  const admin = await browser.newContext(ctxOpts);
+  // E2E_THEME=light|dark: the stored theme choice (as the toggle would store it) before every navigation.
+  const themed = async (ctx) => {
+    if (theme) await ctx.addInitScript((t) => { try { localStorage.setItem("tivio-theme", t); } catch {} }, theme);
+    return ctx;
+  };
+  const admin = await themed(await browser.newContext(ctxOpts));
   const page = await admin.newPage();
   watch(page, "admin");
   const text = async () => (await page.locator("main").innerText()).replace(/\s+/g, " ");
@@ -183,6 +188,49 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     const loaded = await page.evaluate(() => [...document.fonts].some((f) => /inter/i.test(f.family) && f.status === "loaded"));
     expect(loaded, "Inter font file not loaded");
     return fam.slice(0, 60);
+  });
+  // Theme: own contexts without the E2E_THEME preset, so the stored choice is the step's own.
+  await step("Theme follows data-theme on <html>", async () => {
+    const ctx = await browser.newContext(ctxOpts);
+    const p = await ctx.newPage();
+    try {
+      await p.goto(`${B}/login`);
+      const bgFor = (t) => p.evaluate((t) => { document.documentElement.dataset.theme = t; return getComputedStyle(document.body).backgroundColor; }, t);
+      const light = await bgFor("light");
+      expect(light === "rgb(251, 251, 253)", `light body background is ${light}`);
+      const dark = await bgFor("dark");
+      expect(dark === "rgb(18, 18, 18)", `dark body background is ${dark}`);
+      return `${light} / ${dark}`;
+    } finally { await ctx.close(); }
+  });
+  await step("Theme: a stored choice applies before paint; [data-theme-toggle] switches and stores it", async () => {
+    const ctx = await browser.newContext(ctxOpts);
+    const p = await ctx.newPage();
+    try {
+      await p.goto(`${B}/login`);
+      await p.evaluate(() => localStorage.setItem("tivio-theme", "dark"));
+      await p.reload({ waitUntil: "domcontentloaded" });
+      const early = await p.evaluate(() => document.documentElement.dataset.theme);
+      expect(early === "dark", `data-theme at DOMContentLoaded is ${early}`);
+      await p.evaluate(() => { const b = document.createElement("button"); b.type = "button"; b.textContent = "Theme"; b.dataset.themeToggle = ""; b.id = "tt"; document.body.append(b); });
+      await p.click("#tt");
+      const after = await p.evaluate(() => [document.documentElement.dataset.theme, localStorage.getItem("tivio-theme")].join("/"));
+      expect(after === "light/light", `after the toggle: ${after}`);
+      return after;
+    } finally { await ctx.close(); }
+  });
+  await step("Primary button is monochrome (background = --fg of the current theme)", async () => {
+    await page.goto(`${B}/admin/users`);
+    const [bg, fg] = await page.locator('button:has-text("Add person")').first().evaluate((b) => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--fg)";
+      document.body.append(probe);
+      const fg = getComputedStyle(probe).color;
+      probe.remove();
+      return [getComputedStyle(b).backgroundColor, fg];
+    });
+    expect(bg === fg, `button background ${bg}, --fg ${fg}`);
+    return bg;
   });
 
   // ---------- Playlists ----------
@@ -1213,7 +1261,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     await Promise.all([page.waitForURL(/switching=/), switchButton().click()]);
     await page.getByText("Does it work?").waitFor({ timeout: 10_000 });
     const id = new URL(page.url()).searchParams.get("switching");
-    const stranger = await browser.newContext(ctxOpts);
+    const stranger = await themed(await browser.newContext(ctxOpts));
     const other = await stranger.newPage();
     watch(other, "keep link");
     await other.goto(`${B}/network/keep?id=${"0".repeat(32)}`);
@@ -1264,7 +1312,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     expect(sel.startsWith("Kid"), `Belongs to shows ${sel}`);
     return "ok";
   });
-  const userCtx = await browser.newContext(phone ? ctxOpts : {});
+  const userCtx = await themed(await browser.newContext(phone ? ctxOpts : {}));
   const up = await userCtx.newPage();
   watch(up, "kid");
   await step("Kid signs in: home, Players (account), profiles", async () => {
