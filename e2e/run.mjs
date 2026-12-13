@@ -7,9 +7,11 @@
 //   5. stops everything and deletes the database
 //
 // Usage (from the repo root):  cd e2e && npm install && npm test
-// Options (env): E2E_SKIP_BUILD=1, E2E_PHONE=1 (phone-size screen, screenshots in shots-phone/), E2E_BROWSER=chrome|msedge|chromium (default chrome; "chromium"
-// needs `npx playwright install chromium` once), E2E_APP_PORT, E2E_PG_PORT, E2E_PROVIDER_PORT,
-// E2E_THEME=light|dark (stored theme choice on every page; screenshots in shots-light/ or shots-dark/).
+// Options (env): E2E_SKIP_BUILD=1, E2E_PHONE=1 (390px touch screen) or E2E_TABLET=1 (820×1180 touch
+// screen), E2E_BROWSER=chrome|msedge|chromium (default chrome; "chromium" needs
+// `npx playwright install chromium` once), E2E_APP_PORT, E2E_PG_PORT, E2E_PROVIDER_PORT,
+// E2E_THEME=light|dark (stored theme choice on every page; otherwise the browser's colour scheme).
+// Screenshots: shots/<desktop|tablet|phone>-<light|dark|system>/.
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { cpSync, existsSync, rmSync } from "node:fs";
@@ -29,6 +31,9 @@ const providerPort = Number(process.env.E2E_PROVIDER_PORT ?? 54400);
 const browser = process.env.E2E_BROWSER ?? "chrome";
 const theme = process.env.E2E_THEME;
 if (theme && theme !== "light" && theme !== "dark") throw new Error(`E2E_THEME must be light or dark, not "${theme}"`);
+if (process.env.E2E_PHONE === "1" && process.env.E2E_TABLET === "1") throw new Error("E2E_PHONE and E2E_TABLET exclude each other");
+const device = process.env.E2E_PHONE === "1" ? "phone" : process.env.E2E_TABLET === "1" ? "tablet" : "desktop";
+const shotsDir = join(here, "shots", `${device}-${theme ?? "system"}`) + sep;
 const base = `http://127.0.0.1:${appPort}`;
 const ADMIN = { email: "admin@test.local", password: "testpassword1" }; // must match checks.mjs
 
@@ -118,8 +123,8 @@ ${boot}`);
   const { results, problems } = await runChecks({
     base,
     provider: `http://127.0.0.1:${providerPort}`,
-    shotsDir: join(here, (process.env.E2E_PHONE === "1" ? "shots-phone" : "shots") + (theme ? `-${theme}` : "")) + sep,
-    phone: process.env.E2E_PHONE === "1",
+    shotsDir,
+    device,
     channel: browser === "chromium" ? undefined : browser,
     appLog: () => appLog,
     setupCode,
@@ -135,7 +140,7 @@ ${boot}`);
   if (problems.length) console.log(`\nProblems seen while browsing:\n- ${problems.join("\n- ")}`);
   else console.log("No page errors, console errors or 5xx/404 responses.");
   if (/⨯|Error:/.test(appLog)) console.log(`\nServer log had errors:\n${appLog.split("\n").filter((l) => /⨯|Error/.test(l)).slice(0, 20).join("\n")}`);
-  console.log(`Screenshots: ${join(here, "shots")}`);
+  console.log(`Screenshots: ${shotsDir}`);
   failed = passed !== results.length || problems.length > 0;
 } catch (err) {
   console.error(`\n[e2e] setup failed: ${err.message}`);

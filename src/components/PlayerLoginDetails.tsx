@@ -20,7 +20,7 @@ export async function PlayerLoginDetails({ login }: { login: Login }) {
   const q = `username=${encodeURIComponent(login.username)}&password=${encodeURIComponent(password)}`;
   return (
     <div style={{ display: "grid", gap: "0.6rem" }}>
-      <div style={{ display: "grid", gap: "0.6rem", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
+      <div style={{ display: "grid", gap: "0.6rem", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
         <CopyField label="Server" value={base} />
         <CopyField label="Username" value={login.username} />
         <CopyField label="Password" value={password} />

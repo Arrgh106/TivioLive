@@ -26,6 +26,9 @@
   --nav-fg: #f6f7f9;
   --nav-border: rgb(255 255 255 / 0.12);
   --accent: #8b7cff;
+  /* Accent as text (badges, info status): #8b7cff on the light page is only about 3:1, so light
+     uses the darker violet of Tivio's docs light theme (about 6:1); dark keeps the accent. */
+  --accent-fg: #5a48e6;
   --danger: #dc2626;
   --danger-bg: rgb(239 68 68 / 0.06);
   --error-fg: #8f1f17;
@@ -52,22 +55,6 @@
   /* Knob of a switch that is off. */
   --knob: #ffffff;
 
-  /* ---- Old token names (TV Tender), still used by inline styles in .tsx files until they are
-     migrated. Names that Tivio also has (--panel, --field, --muted, --accent, --danger, --ok)
-     carry Tivio's meaning above. Not for new code. ---- */
-  --text: var(--fg);
-  --panel-2: var(--raised);
-  --border: var(--line);
-  --stroke: var(--field-border);
-  --stroke-strong: color-mix(in srgb, var(--fg) 24%, transparent);
-  --brand: var(--fg);
-  --brand-hover: color-mix(in srgb, var(--fg) 88%, var(--bg));
-  --brand-pressed: color-mix(in srgb, var(--fg) 80%, var(--bg));
-  --warn: var(--warning);
-  --radius: 0.5rem;
-  --radius-lg: var(--radius-card);
-  --shadow: var(--shadow-pop);
-
   color-scheme: light;
 }
 
@@ -89,6 +76,7 @@
   --hover: rgb(255 255 255 / 0.08);
   --field: #191919;
   --field-border: rgb(255 255 255 / 0.1);
+  --accent-fg: #8b7cff;
   --danger: #f87171;
   --danger-bg: rgb(239 68 68 / 0.1);
   --error-fg: #ffb4ab;
@@ -120,6 +108,7 @@
     --hover: rgb(255 255 255 / 0.08);
     --field: #191919;
     --field-border: rgb(255 255 255 / 0.1);
+    --accent-fg: #8b7cff;
     --danger: #f87171;
     --danger-bg: rgb(239 68 68 / 0.1);
     --error-fg: #ffb4ab;
@@ -285,7 +274,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--fg) 2.5%, transparent);
   font-size: 12px; font-weight: 500; line-height: 16px; color: var(--muted);
   background: color-mix(in srgb, var(--fg) 5%, transparent); border: 0;
 }
-.badge.admin, .badge.info { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.badge.admin, .badge.info { color: var(--accent-fg); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .badge.off { color: var(--danger); background: var(--danger-bg); }
 .alert-dot { display: inline-block; width: 8px; height: 8px; margin-left: 4px; border-radius: 50%; background: var(--danger); vertical-align: super; }
 
@@ -349,7 +338,7 @@ button.text-toggle.open svg { transform: rotate(180deg); }
 .status.success, .tone-success { color: var(--ok); }
 .status.warning, .tone-warning { color: var(--warning); }
 .status.error, .tone-error { color: var(--danger); }
-.status.info, .tone-info { color: var(--accent); }
+.status.info, .tone-info { color: var(--accent-fg); }
 .status.neutral, .tone-neutral { color: var(--muted); }
 svg.tone-success, svg.tone-warning, svg.tone-error, svg.tone-info, svg.tone-neutral, svg.muted { vertical-align: -3px; flex: none; }
 .inline-status { display: inline-flex; align-items: center; gap: 4px; }
@@ -419,6 +408,13 @@ details.menu { position: relative; display: inline-block; flex: none; }
 .row-detail { padding: 4px 0 12px 18px; }
 .row-form { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 .player-row.revoked .list-row { opacity: 0.6; }
+/* Above phone width a player's header stays one line: its status text wraps instead of pushing the
+   ⋯ menu onto a line of its own. */
+@media (min-width: 761px) {
+  .player-row > .list-row { flex-wrap: nowrap; }
+  .player-row > .list-row > .muted { min-width: 0; }
+  .player-row > .list-row > .row-name { white-space: nowrap; }
+}
 .feed-row { flex-wrap: nowrap; }
 .feed-row.off > :not(details) { opacity: 0.55; }
 .feed-name { display: flex; flex-direction: column; min-width: 0; flex: 0 1 auto; line-height: 18px; }
@@ -450,6 +446,18 @@ form.presets { margin-top: 8px; }
 /* Getting-started checklist */
 .checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .checklist li { display: flex; align-items: center; gap: 8px; }
+.getting-started { margin-bottom: 1rem; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+
+/* Admin home: one line per person / playlist */
+.home-line { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; padding: 0.45rem 0; border-bottom: 1px solid var(--line-soft); }
+.home-line:last-child { border-bottom: 0; }
+
+/* Home (signed-in user): each subscription card carries its state as a coloured left edge. */
+.status-edge { box-shadow: inset 4px 0 0 var(--edge, var(--line)); }
+.status-edge.ok { --edge: var(--ok-dot); }
+.status-edge.bad { --edge: var(--danger); }
+.status-edge.unknown { --edge: var(--line); }
+.sync-message { color: var(--fg); word-break: break-word; }
 
 /* Category picker */
 .group-grid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
@@ -537,8 +545,10 @@ a.button-link.secondary:hover { background: var(--raised); color: var(--fg); bor
 .menu-form form { flex-wrap: nowrap; }
 .menu-form input[name="name"] { min-width: 160px !important; }
 .rules { display: grid; padding-top: 4px; padding-bottom: 4px; }
-.rules .rule { margin: 0; gap: 8px; font-size: 14px; font-weight: 400; color: var(--fg); min-height: 40px; }
+.rules .rule { flex-wrap: nowrap; margin: 0; gap: 8px; font-size: 14px; font-weight: 400; color: var(--fg); min-height: 40px; }
 .rules .rule + .rule, .rules .rule + .list-row { border-top: 1px solid var(--line-soft); }
+.rules .rule-text { flex: 1; min-width: 0; line-height: 28px; }
+.rules .rule-text input { vertical-align: middle; margin: 0 2px !important; }
 .count-pill { font-size: 12px; font-weight: 600; color: var(--fg); background: var(--hover); border-radius: var(--radius-pill); padding: 0 7px; line-height: 18px; }
 table.dense .status { white-space: normal; }
 summary.button-summary { list-style: none; display: inline-flex; align-items: center; min-height: 28px; padding: 1px 10px; font-size: 12px; font-weight: 600; border: 1px solid var(--btn-border); border-radius: 0.5rem; background: var(--panel); cursor: pointer; white-space: nowrap; }
@@ -576,6 +586,8 @@ details.task .task-body { padding: 0 0 10px 18px; }
   table.dense td.num { display: none; }
   table.dense td.num + td { flex: 1 1 100%; }
   table.dense .cell-actions { justify-content: flex-start; }
+  /* Pickers in stacked cells (guide bulk matching) never reach past the screen edge. */
+  table.dense td select { max-width: 100% !important; }
   tbody tr:hover td { background: none; }
   .page-head { gap: 4px 8px; }
   .page-head .meta { flex-basis: 100%; order: 5; }
@@ -586,7 +598,8 @@ details.task .task-body { padding: 0 0 10px 18px; }
   /* One-line forms (add player, give to, add person) wrap and use the full width. */
   .row-form { display: flex; flex-wrap: wrap; max-width: 100%; }
   .list-row > .row-form { flex: 1 1 100%; }
-  .player-row .list-row > .row-form { flex: 1 0 60%; }
+  /* Channels, playlist picker, fold and ⋯ share one line under the player's name. */
+  .player-row .list-row > .row-form { flex: 1 1 8rem; }
   table.dense .dash { display: none; }
   .row-form input:not([type="hidden"]):not([type="checkbox"]), .row-form select { flex: 1 1 140px; min-width: 0; width: auto !important; }
   .list-row > * { min-width: 0; }
@@ -748,11 +761,11 @@ button.cl-num:hover { border-color: var(--field-border); color: var(--fg); backg
 .gp-steps li { display: flex; align-items: center; gap: 8px; font-size: 14px; flex-wrap: wrap; }
 .gp-steps li.done svg { color: var(--ok); }
 .gp-steps li.now { font-weight: 600; }
-.gp-steps li.now svg { color: var(--accent); }
+.gp-steps li.now svg { color: var(--accent-fg); }
 .gp-steps li.todo { color: var(--muted); }
 .gp-steps li .muted { font-weight: 400; font-size: 13px; }
 .gp-note { margin: 10px 0 0; font-size: 12px; }
-.nav-busy { margin-left: 4px; vertical-align: -2px; color: var(--accent); }
+.nav-busy { margin-left: 4px; vertical-align: -2px; color: var(--accent-fg); }
 /* First-run setup (/setup) */
 .setup-card { width: 100%; max-width: 420px; }
 .setup-card .hint { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; font-weight: 400; }

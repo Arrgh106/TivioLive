@@ -14,8 +14,3 @@ deploy/.env
 e2e/node_modules/
 e2e/.tmp/
 e2e/shots/
-e2e/shots-phone/
-e2e/shots-light/
-e2e/shots-dark/
-e2e/shots-phone-light/
-e2e/shots-phone-dark/

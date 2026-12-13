@@ -6,11 +6,11 @@ import fs from "node:fs";
 import { chromium } from "playwright";
 
 /**
- * @param {{ base: string, provider: string, shotsDir: string, channel?: string }} opts
+ * @param {{ base: string, provider: string, shotsDir: string, channel?: string, device?: "desktop" | "tablet" | "phone" }} opts
  *   base: the hub's URL; provider: the fake provider's URL; shotsDir: where screenshots go (ends with
  *   a path separator); channel: "chrome"/"msedge" to use an installed browser, or unset for Playwright's.
  */
-export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, channel, phone = false, appLog = () => "", setupCode, admin: firstAdmin, applier, theme }) {
+export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, channel, device = "desktop", appLog = () => "", setupCode, admin: firstAdmin, applier, theme }) {
   fs.mkdirSync(SHOTS, { recursive: true });
   const results = [];
   const problems = [];
@@ -57,8 +57,15 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
   }
 
   const browser = await chromium.launch({ channel, headless: true });
-  // Phone mode: a 390px-wide touch screen, and every screenshot also checks for sideways scrolling.
-  const ctxOpts = phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 900 } };
+  // Phone (390px) and tablet (820px) modes: touch screens below the sidebar's 1280px, so the drawer
+  // is used, and every screenshot also checks for sideways scrolling.
+  const touch = device !== "desktop";
+  const ctxOpts = {
+    desktop: { viewport: { width: 1280, height: 900 } },
+    tablet: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true },
+    phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  }[device];
+  if (!ctxOpts) throw new Error(`unknown device "${device}"`);
   // E2E_THEME=light|dark: the stored theme choice (as the toggle would store it) before every navigation.
   const themed = async (ctx) => {
     if (theme) await ctx.addInitScript((t) => { try { localStorage.setItem("tivio-theme", t); } catch {} }, theme);
@@ -72,7 +79,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
   // For until() polls only: the status line may not exist yet, and notice() would wait 30 s for it.
   const noticeNow = async () => (await innerTextOf(page.locator('[role="status"]').first())).trim();
   const overflow = async (p, n) => {
-    if (!phone) return;
+    if (!touch) return;
     const wide = await p.evaluate(() => {
       const w = document.documentElement.clientWidth;
       if (document.documentElement.scrollWidth <= w) return null;
@@ -108,9 +115,15 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
       const scroll = document.documentElement.scrollWidth;
       return { scroll, w, els: [culprit ? "culprit " + desc(culprit) : "no single culprit", ...leaves.slice(0, 4).map(desc)] };
     });
-    if (wide) problems.push(`phone: ${n} scrolls sideways (${wide.scroll}px > ${wide.w}px): ${wide.els.join(", ")}`);
+    if (wide) problems.push(`${device}: ${n} scrolls sideways (${wide.scroll}px > ${wide.w}px): ${wide.els.join(", ")}`);
   };
-  const shot = async (n) => { await overflow(page, n); await page.screenshot({ path: `${SHOTS}${n}.png`, fullPage: true }); };
+  // Full-page shots from the top: taken from a scrolled window they draw the fixed nav pill mid-page.
+  const shot = async (n) => {
+    await overflow(page, n);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(250); // let a just-clicked toggle finish turning its chevron
+    await page.screenshot({ path: `${SHOTS}${n}.png`, fullPage: true });
+  };
   const card = (name) => page.locator("section.card", { has: page.locator("h2", { hasText: new RegExp(`^${name}$`) }) });
   // A player's whole row (header line + its details), by player name.
   const playerRow = (who, name) =>
@@ -190,9 +203,9 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     return fam.slice(0, 60);
   });
   // ---------- Navigation: nav pill, profile menu, sidebar (drawer below 1280px) ----------
-  await step("Navigate with the sidebar (the drawer on phones closes after the click)", async () => {
+  await step("Navigate with the sidebar (the drawer on phones and tablets closes after the click)", async () => {
     await page.goto(`${B}/admin`);
-    if (phone) {
+    if (touch) {
       expect(!(await page.locator("#sidebar").isVisible()), "drawer open before the menu button");
       await page.click('[aria-label="Open menu"]');
       await page.locator("#sidebar").waitFor({ state: "visible" });
@@ -204,8 +217,8 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     await Promise.all([page.waitForURL(/\/admin\/users$/), page.locator("#sidebar a", { hasText: /^People$/ }).click()]);
     const current = await page.locator('#sidebar a[aria-current="page"]').innerText();
     expect(current.trim() === "People", `active link is "${current}"`);
-    if (phone) await until(async () => !(await page.locator("#sidebar").isVisible()), "drawer still open after navigating");
-    return phone ? "drawer opened, People, drawer closed" : "People";
+    if (touch) await until(async () => !(await page.locator("#sidebar").isVisible()), "drawer still open after navigating");
+    return touch ? "drawer opened, People, drawer closed" : "People";
   });
   await step("Profile menu: email, Exit admin and Sign out", async () => {
     await page.goto(`${B}/admin`);
@@ -287,6 +300,21 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
       return `${light} / ${dark}`;
     } finally { await ctx.close(); }
   });
+  await step("Theme: without a stored choice the system setting applies", async () => {
+    const ctx = await browser.newContext(ctxOpts);
+    const p = await ctx.newPage();
+    try {
+      await p.emulateMedia({ colorScheme: "dark" });
+      await p.goto(`${B}/login`);
+      const [stored, attr, bg] = await p.evaluate(() => [localStorage.getItem("tivio-theme"), document.documentElement.dataset.theme ?? "", getComputedStyle(document.body).backgroundColor]);
+      expect(stored === null && attr === "", `stored choice ${stored}, data-theme "${attr}"`);
+      expect(bg === "rgb(18, 18, 18)", `body background with a dark system setting is ${bg}`);
+      await p.emulateMedia({ colorScheme: "light" });
+      const light = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+      expect(light === "rgb(251, 251, 253)", `body background with a light system setting is ${light}`);
+      return `${bg} / ${light}`;
+    } finally { await ctx.close(); }
+  });
   await step("Theme: a stored choice applies before paint; [data-theme-toggle] switches and stores it", async () => {
     const ctx = await browser.newContext(ctxOpts);
     const p = await ctx.newPage();
@@ -296,6 +324,9 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
       await p.reload({ waitUntil: "domcontentloaded" });
       const early = await p.evaluate(() => document.documentElement.dataset.theme);
       expect(early === "dark", `data-theme at DOMContentLoaded is ${early}`);
+      // Before paint means before <body>: the script has to sit in <head>.
+      const inHead = await p.evaluate(() => [...document.head.querySelectorAll("script:not([src])")].some((s) => s.textContent.includes("tivio-theme")));
+      expect(inHead, "the theme script is not inside <head>");
       await p.evaluate(() => { const b = document.createElement("button"); b.type = "button"; b.textContent = "Theme"; b.dataset.themeToggle = ""; b.id = "tt"; document.body.append(b); });
       await p.click("#tt");
       const after = await p.evaluate(() => [document.documentElement.dataset.theme, localStorage.getItem("tivio-theme")].join("/"));
@@ -1246,8 +1277,10 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     const source = page.locator(".about-table a", { hasText: "Source" });
     expect((await source.getAttribute("href")) === "https://github.com/Arrgh106/TivioTvTender", "About: Source link missing or wrong");
     expect(!/What.s new/.test(row), "release-notes link on a development build");
-    await page.locator("#about").scrollIntoViewIfNeeded();
-    await shot("10c-settings-about");
+    // The window as it shows About (a full-page shot of a scrolled page draws the fixed nav pill mid-page).
+    await page.evaluate(() => document.getElementById("about").scrollIntoView());
+    await overflow(page, "10c-settings-about");
+    await page.screenshot({ path: `${SHOTS}10c-settings-about.png` });
     return row.replace(/\s+/g, " ").trim();
   });
   await step("Settings → Updates: check finds a newer release; Home shows it; monthly check on and off", async () => {
@@ -1396,7 +1429,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     expect(sel.startsWith("Kid"), `Belongs to shows ${sel}`);
     return "ok";
   });
-  const userCtx = await themed(await browser.newContext(phone ? ctxOpts : {}));
+  const userCtx = await themed(await browser.newContext(touch ? ctxOpts : {}));
   const up = await userCtx.newPage();
   watch(up, "kid");
   await step("Kid signs in: home, Players (account), profiles", async () => {

@@ -7,7 +7,8 @@ function Rule({ name, on, children }: { name: string; on: boolean; children: Rea
   return (
     <label className="list-row rule">
       <input type="checkbox" className="switch" role="switch" name={name} defaultChecked={on} />
-      {children}
+      {/* One inline run of text: a long rule wraps beside the switch instead of under it. */}
+      <span className="rule-text">{children}</span>
     </label>
   );
 }
