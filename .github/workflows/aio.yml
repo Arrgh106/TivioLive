@@ -62,6 +62,10 @@ jobs:
           [ "$(sudo stat -c '%u:%g %a' /tmp/config/secrets.env)" = "0:0 600" ]
           [ "$(sudo stat -c '%u:%g' /tmp/config)" = "0:0" ]
           [ "$(sudo stat -c '%u:%g' /tmp/config/postgres)" = "99:100" ]
+          # Redirects stay relative to the address the browser used (not http://localhost:3000/…).
+          loc=$(curl -sI -H 'Host: 192.0.2.10:3100' http://127.0.0.1:3100/ | tr -d '\r' | awk 'tolower($1)=="location:" {print $2}')
+          echo "redirect: $loc"
+          [ "$loc" = /login ]
           # Only Caddy listens on the network; app and database stay on 127.0.0.1.
           docker exec tvt sh -c 'cat /proc/net/tcp /proc/net/tcp6' | awk '$4=="0A" {print $2}' | sort -u | tee /tmp/listen
           grep -q ':0C1C$' /tmp/listen
