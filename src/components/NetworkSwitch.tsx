@@ -86,7 +86,7 @@ export function NetworkSwitch({ id, initial }: { id: string; initial: SwitchView
   return (
     <div className="card network-switch">
       {offline ? (
-        <MessageBar tone="info" dismissible={false} title="Can't reach {BRAND_NAME} at this address right now">
+        <MessageBar tone="info" dismissible={false} title={`Can't reach ${BRAND_NAME} at this address right now`}>
           It may be restarting, or this address doesn&apos;t work with the new setup.
           {keepUrl.current ? (
             <>
