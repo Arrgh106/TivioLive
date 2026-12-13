@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <Container version="2">
-  <Name>tvtender</Name>
+  <Name>tiviolive</Name>
   <Repository>ghcr.io/arrgh106/tiviotvtender-aio:latest</Repository>
   <Registry>https://github.com/Arrgh106/TivioTvTender/pkgs/container/tiviotvtender-aio</Registry>
   <Network>bridge</Network>
@@ -14,7 +14,7 @@
   <Overview>Tivio Live — part of Tivio. Manages the IPTV subscriptions you already have: add each person's Xtream Codes or M3U subscription once, pick the categories they watch, fix up the guide, and give every TV its own login for TiviMate, IPTV Smarters or any other Xtream Codes player. Video never passes through the server: players are redirected to the provider. This all-in-one container includes the database (PostgreSQL 17). First visit: open the WebUI at /setup and enter the setup code from the container log. Based on TV Tender.</Overview>
   <Category>MediaServer:Video Tools:Utilities</Category>
   <WebUI>http://[IP]:[PORT:3100]/</WebUI>
-  <TemplateURL>https://raw.githubusercontent.com/Arrgh106/TivioTvTender/main/unraid/tvtender-aio.xml</TemplateURL>
+  <TemplateURL>https://raw.githubusercontent.com/Arrgh106/TivioTvTender/main/unraid/tiviolive.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/Arrgh106/TivioTvTender/main/brand/tivio-live-icon.png</Icon>
   <ExtraParams>--stop-timeout 60 --security-opt no-new-privileges:true --memory=768m</ExtraParams>
   <PostArgs/>
@@ -24,7 +24,7 @@
   <DonateLink/>
   <Requires>Use a cache or disk path for /config, not /mnt/user. Back up /config/secrets.env separately: without its APP_SECRET the stored provider logins can't be read.</Requires>
   <Config Name="Web / Xtream port" Target="3100" Default="3100" Mode="tcp" Description="Admin website and the server address for the TV apps. Point a reverse proxy here for access from other homes." Type="Port" Display="always" Required="true" Mask="false">3100</Config>
-  <Config Name="Config / data" Target="/config" Default="/mnt/cache/appdata/tvtender" Mode="rw" Description="Database, generated secrets (secrets.env) and backups (docker exec tvtender backup)." Type="Path" Display="always" Required="true" Mask="false">/mnt/cache/appdata/tvtender</Config>
+  <Config Name="Config / data" Target="/config" Default="/mnt/cache/appdata/tiviolive" Mode="rw" Description="Database, generated secrets (secrets.env) and backups (docker exec tiviolive backup)." Type="Path" Display="always" Required="true" Mask="false">/mnt/cache/appdata/tiviolive</Config>
   <Config Name="Public URL" Target="PUBLIC_URL" Default="" Mode="" Description="Address the TV apps are given, e.g. https://tv.example.com. Empty: the address you opened the admin website with." Type="Variable" Display="always" Required="false" Mask="false"/>
   <Config Name="Time zone" Target="TZ" Default="Europe/Berlin" Mode="" Description="Server time zone." Type="Variable" Display="always" Required="false" Mask="false">Europe/Berlin</Config>
   <Config Name="Plain-http player URL" Target="PLAYER_HTTP_URL" Default="" Mode="" Description="Optional plain-http address for TV apps that can't follow https-to-http redirects (see the README)." Type="Variable" Display="advanced" Required="false" Mask="false"/>

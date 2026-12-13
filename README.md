@@ -27,20 +27,20 @@ hosts. Connecting it to the rest of Tivio comes later.
 Tivio Live runs as **one container**: the app, PostgreSQL 17 and Caddy together, with everything that must be
 kept under `/config`. The image is `ghcr.io/arrgh106/tiviotvtender-aio:latest` (amd64).
 
-**Unraid:** add the template [unraid/tvtender-aio.xml](unraid/tvtender-aio.xml) (container name `tvtender`,
-port 3100, `/config` → `/mnt/cache/appdata/tvtender`), check the time zone and apply.
+**Unraid:** add the template [unraid/tiviolive.xml](unraid/tiviolive.xml) (container name `tiviolive`,
+port 3100, `/config` → `/mnt/cache/appdata/tiviolive`), check the time zone and apply.
 
 **Any other Docker host:**
 
 ```sh
-docker run -d --name tvtender --restart unless-stopped -p 3100:3100 \
-  -v /path/to/tvtender:/config -e TZ=Europe/Berlin ghcr.io/arrgh106/tiviotvtender-aio:latest
+docker run -d --name tiviolive --restart unless-stopped -p 3100:3100 \
+  -v /path/to/tiviolive:/config -e TZ=Europe/Berlin ghcr.io/arrgh106/tiviotvtender-aio:latest
 ```
 
 On first start the container prints a one-time setup code:
 
 ```sh
-docker logs tvtender | grep "Setup code"
+docker logs tiviolive | grep "Setup code"
 ```
 
 Open `http://<server>:3100/setup`, enter the code with your email and a password, and you're the admin.
@@ -54,7 +54,7 @@ TVs in the same house use `http://<server>:3100` as the server address. For TVs 
 reverse proxy with HTTPS in front of port 3100 (Nginx Proxy Manager, Caddy, Traefik…), set **Public URL**
 (`PUBLIC_URL`) to its address, and add the proxy's network to **Trusted proxies** (`TRUSTED_PROXIES`) so
 sign-in rate limits see the visitor's real address. Keep the proxy's access log free of player URLs: they carry
-logins. Admin → Settings → Network, which switches setups in TV Tender's Compose install, isn't available in
+logins. Admin → Settings → Network, which switches setups in TV Tender's Compose install, can't switch setups in
 this container.
 
 Details on `/config`, ownership and restoring: [aio/README.md](aio/README.md).
@@ -88,7 +88,7 @@ PostgreSQL 17.
 ## Backups
 
 ```sh
-docker exec tvtender backup
+docker exec tiviolive backup
 ```
 
 writes a compressed database dump to `/config/backups/` and keeps the newest 14 (a few MB each; guide
@@ -108,10 +108,22 @@ VLC and mpv-based players follow it fine. On the home-network setup everything i
 For the others, behind HTTPS, give players a second, plain-http address. This needs your own reverse proxy:
 
 1. Add a DNS record for it (e.g. `tvp.example.com`) pointing at the same server.
-2. On your reverse proxy, add a plain-http site for it that forwards only the player paths (`/player_api.php`,
-   `/get.php`, `/xmltv.php`, `/live/`, `/timeshift/`) to port 3100 and sends everything else to the https site,
-   so the website and sign-in never run over http. [install/Caddyfile.example](install/Caddyfile.example) has
-   a ready-made Caddy version.
+2. On your reverse proxy, add a plain-http site for it that forwards only the player paths to port 3100 and
+   sends everything else to the https site, so the website and sign-in never run over http. With Caddy:
+
+   ```
+   http://tvp.example.com {
+   	@player path /player_api.php /get.php /xmltv.php /live/* /timeshift/* /movie/* /series/*
+   	handle @player {
+   		reverse_proxy <server>:3100
+   	}
+   	handle {
+   		redir https://tv.example.com{uri}
+   	}
+   }
+   ```
+
+   Add the proxy's address to `TRUSTED_PROXIES` so rate limits see the TV's address.
 3. Set **Plain-http player URL** (`PLAYER_HTTP_URL=http://tvp.example.com`) in the container settings and
    apply. Players that log in on that address get http links throughout.
 4. Behind Cloudflare: "Always Use HTTPS" applies to the whole zone, so switch it off and add a Redirect Rule
@@ -228,12 +240,14 @@ Tivio Live is TV Tender's code with Tivio's branding and a single-container imag
 [Claude Code](https://claude.com/claude-code) as a coding assistant (commits it helped with say so), reviewed,
 and only merged when the checks below pass.
 
-- **End-to-end browser test** ([e2e/](e2e/README.md)): TV Tender's suite in a real Chrome against the production
-  build, a throwaway Postgres and a fake Xtream provider, plus checks for the Tivio Live branding, the light and
-  dark theme and the navigation. It runs on desktop, tablet and phone sizes.
-- **On every push and pull request** ([build.yml](.github/workflows/build.yml)): schema check, type check and a
-  Docker image build; [install-test.yml](.github/workflows/install-test.yml) runs TV Tender's installer with
-  this code.
+- **End-to-end browser test** ([e2e/](e2e/README.md)), run locally before merging (`cd e2e && npm test`):
+  TV Tender's suite in a real Chrome against the production build, a throwaway Postgres and a fake Xtream
+  provider, plus checks for the Tivio Live branding, the light and dark theme and the navigation, on desktop,
+  tablet and phone sizes.
+- **On pushes to `main` and every pull request** ([build.yml](.github/workflows/build.yml)): schema check, type
+  check and a Docker image build.
+- **Install test** ([install-test.yml](.github/workflows/install-test.yml)): runs TV Tender's installer with
+  this code on pull requests that touch the install, the image, the database or the setup page.
 - **All-in-one image** ([aio.yml](.github/workflows/aio.yml)): builds the container and starts it with the
   Unraid template's settings: first start, setup code, backup, restart with the data kept, clean shutdown of
   the database. Only then is the image published (from `main`).
@@ -283,7 +297,7 @@ End-to-end browser checks (no Postgres or Docker needed; everything is throwaway
 provider; see [e2e/README.md](e2e/README.md)):
 
 ```sh
-cd e2e && npm install && npm test   # builds the app, runs 45 admin/user/TV-app checks in Chrome
+cd e2e && npm install && npm test   # builds the app, runs the admin/user/TV-app checks in Chrome
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.

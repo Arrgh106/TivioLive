@@ -1,5 +1,5 @@
 #!/bin/bash
-# Database backup inside the all-in-one container:  docker exec tvtender backup
+# Database backup inside the all-in-one container:  docker exec tiviolive backup
 # Writes /config/backups/tvtender-YYYYMMDD-HHMMSS.dump and keeps the newest $KEEP (default 14).
 # Guide programmes are left out: the next guide refresh rebuilds them. Provider logins in the dump are
 # encrypted with APP_SECRET (/config/secrets.env): keep a copy of that file separately.

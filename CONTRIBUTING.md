@@ -19,7 +19,7 @@ with whatever subscription you bring and doesn't link to any.
 ## Bugs and ideas
 
 Open an issue with the template. For bugs, the version (Admin → Settings → About this server), how you
-installed it, what you did and what happened is usually enough. `docker logs tvtender` often shows the
+installed it, what you did and what happened is usually enough. `docker logs tiviolive` often shows the
 cause; check it for logins before pasting.
 
 For anything bigger than a small fix, open an issue first so we can agree on the approach before you spend

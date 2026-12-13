@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Never paste a provider's server address, playlist link, username or password, or your `.env`.**
+        **Never paste a provider's server address, playlist link, username or password, or your `secrets.env`.**
         This page is public. Replace them with `provider.example`, `user` and `pass`.
         Questions about where to get a subscription, or about a particular provider, will be closed.
   - type: textarea
@@ -27,9 +27,9 @@ body:
     attributes:
       label: How is it installed?
       options:
-        - Installer, home network (http)
-        - Installer, built-in HTTPS
-        - Own reverse proxy
+        - Unraid template
+        - docker run, home network (http)
+        - Behind own reverse proxy (HTTPS)
         - Something else (say below)
     validations:
       required: true
@@ -42,5 +42,5 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: "`docker logs --tail 100 tvtender`. Check them for addresses and logins first."
+      description: "`docker logs --tail 100 tiviolive`. Check them for addresses and logins first."
       render: text
