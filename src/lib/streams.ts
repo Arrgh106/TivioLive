@@ -5,7 +5,7 @@
 // viewers) and the STREAMS_FULL alert opens. Starts that come while a check is waiting share it.
 import { alertSettings, evaluateAlerts } from "./alerts";
 import { db } from "./db";
-import { getAccountInfo } from "./xtream";
+import { getAccountInfo } from "./xtream";
 import { BRAND_NAME } from "@/lib/brand";
 
 const DELAY_MS = Number(process.env.STREAMS_CHECK_DELAY_MS) || 20_000;

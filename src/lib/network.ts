@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { promises as dns } from "node:dns";
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { connect } from "node:tls";
+import { connect } from "node:tls";
 import { BRAND_NAME } from "@/lib/brand";
 
 // Settings → Network: how TVs and the admin reach this server. The app can't change that itself (it has no

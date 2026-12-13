@@ -15,7 +15,7 @@ import { timeAgo } from "@/lib/status";
 import { appVersion } from "@/lib/version";
 import { createGroup, deleteGroup, renameGroup } from "../users/group-actions";
 import { UPDATE_COMMAND, updateState } from "@/lib/updates";
-import { checkUpdatesNow, saveAutoCheck, saveGuideSettings } from "./actions";
+import { checkUpdatesNow, saveAutoCheck, saveGuideSettings } from "./actions";
 import { BRAND_NAME, SOURCE_URL, UPSTREAM_URL } from "@/lib/brand";
 
 const NOTICES: Record<string, [string, "success" | "info"]> = {

@@ -3,7 +3,7 @@ import { MessageBar } from "@/components/MessageBar";
 import { SubmitButton } from "@/components/SubmitButton";
 import { db } from "@/lib/db";
 import { completeSetup } from "./actions";
-import { Brand } from "@/components/Brand";
+import { Brand } from "@/components/Brand";
 import { BRAND_NAME } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";

@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { serviceStatus, timeAgo } from "@/lib/status";
 import { userLabel } from "@/lib/users";
 import { updateState } from "@/lib/updates";
-import { MessageBar } from "@/components/MessageBar";
+import { MessageBar } from "@/components/MessageBar";
 import { BRAND_NAME } from "@/lib/brand";
 
 const statusSelect = {

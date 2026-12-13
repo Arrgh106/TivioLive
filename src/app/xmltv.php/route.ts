@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { hasStoredGuide, xmltvResponse } from "@/lib/epg/serve";
 import { recordDownload } from "@/lib/activity";
 import { authenticatePlayer, noStore, playerChannelWhere } from "@/lib/player";
-import { bestBaseUrl } from "@/lib/xtream";
+import { bestBaseUrl } from "@/lib/xtream";
 import { BRAND_SLUG } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";

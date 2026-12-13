@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { keepNetwork } from "@/app/admin/settings/network/actions";
 import type { SwitchView } from "@/lib/network";
 import { MessageBar } from "./MessageBar";
-import { SubmitButton } from "./SubmitButton";
+import { SubmitButton } from "./SubmitButton";
 import { BRAND_NAME } from "@/lib/brand";
 
 const FINAL = ["kept", "rolledback", "refused", "unavailable"];

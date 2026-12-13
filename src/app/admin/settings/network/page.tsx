@@ -25,7 +25,7 @@ import {
   type NetStatus,
   type Setup,
 } from "@/lib/network";
-import { switchNetwork } from "./actions";
+import { switchNetwork } from "./actions";
 import { BRAND_NAME } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";

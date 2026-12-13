@@ -8,7 +8,7 @@ import { eventGuide, eventGuideId, parseEvent, type GuideEntry } from "./events"
 import { is247, namedGuide, namedGuideId } from "./named";
 import { eventGuideFix } from "../sports-guide";
 import { channelCountry } from "./match";
-import { feedsForSource } from "./refresh";
+import { feedsForSource } from "./refresh";
 import { BRAND_SLUG } from "@/lib/brand";
 
 /**
