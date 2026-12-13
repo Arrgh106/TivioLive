@@ -46,7 +46,7 @@ jobs:
         run: |
           mkdir -p /tmp/config
           # The Unraid template's settings: PUID/PGID 99:100 (the defaults) and its ExtraParams.
-          docker run -d --name t -p 3100:3100 -e TRUSTED_PROXIES=172.17.0.0/16 \
+          docker run -d --name tvt -p 3100:3100 -e TRUSTED_PROXIES=172.17.0.0/16 \
             --stop-timeout 60 --security-opt no-new-privileges:true --memory=768m \
             -v /tmp/config:/config tvtender-aio:test
           for i in $(seq 1 90); do
@@ -54,47 +54,47 @@ jobs:
             [ "$(docker inspect -f '{{.State.Running}}' t)" = true ] || { docker logs t; exit 1; }
             sleep 2
           done
-          docker logs t
+          docker logs tvt
           [ "$(docker inspect -f '{{.State.Health.Status}}' t)" = healthy ]
           curl -fsS http://127.0.0.1:3100/api/health
-          docker logs t 2>&1 | grep -q "Setup code:"
+          docker logs tvt 2>&1 | grep -q "Setup code:"
           sudo test -s /tmp/config/secrets.env
           [ "$(sudo stat -c '%u:%g %a' /tmp/config/secrets.env)" = "0:0 600" ]
           [ "$(sudo stat -c '%u:%g' /tmp/config)" = "0:0" ]
           [ "$(sudo stat -c '%u:%g' /tmp/config/postgres)" = "99:100" ]
           # Only Caddy listens on the network; app and database stay on 127.0.0.1.
-          docker exec t sh -c 'cat /proc/net/tcp /proc/net/tcp6' | awk '$4=="0A" {print $2}' | sort -u | tee /tmp/listen
+          docker exec tvt sh -c 'cat /proc/net/tcp /proc/net/tcp6' | awk '$4=="0A" {print $2}' | sort -u | tee /tmp/listen
           grep -q ':0C1C$' /tmp/listen
           ! grep -v -e '^0100007F:' -e '^00000000000000000000000001000000:' /tmp/listen | grep -qv ':0C1C$'
 
       - name: Roles, processes, Caddy environment
-        run: docker exec -i t bash < .github/aio-checks.sh
+        run: docker exec -i tvt bash < .github/aio-checks.sh
 
       - name: Backup
         run: |
-          docker exec t backup
+          docker exec tvt backup
           sudo sh -c 'ls -l /tmp/config/backups/; test -s /tmp/config/backups/tvtender-*.dump'
 
       - name: Restart keeps data and secrets
         run: |
           before="$(sudo cat /tmp/config/secrets.env)"
-          docker restart -t 30 t
+          docker restart -t 30 tvt
           for i in $(seq 1 60); do
             [ "$(docker inspect -f '{{.State.Health.Status}}' t)" = healthy ] && break
             sleep 2
           done
           [ "$(docker inspect -f '{{.State.Health.Status}}' t)" = healthy ]
           [ "$before" = "$(sudo cat /tmp/config/secrets.env)" ]
-          [ "$(docker logs t 2>&1 | grep -c 'creating the database')" = 1 ]
-          docker logs t 2>&1 | grep -q "\[aio\] stopped"
+          [ "$(docker logs tvt 2>&1 | grep -c 'creating the database')" = 1 ]
+          docker logs tvt 2>&1 | grep -q "\[aio\] stopped"
           [ "$(docker inspect -f '{{.State.OOMKilled}}' t)" = false ]
 
       - name: Clean stop
         run: |
-          docker stop -t 30 t
-          docker logs t 2>&1 | tail -n 20
+          docker stop -t 30 tvt
+          docker logs tvt 2>&1 | tail -n 20
           [ "$(docker inspect -f '{{.State.ExitCode}}' t)" = 0 ]
-          [ "$(docker logs t 2>&1 | grep -c 'database system is shut down')" = 2 ]
+          [ "$(docker logs tvt 2>&1 | grep -c 'database system is shut down')" = 2 ]
 
       - name: Publish
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
