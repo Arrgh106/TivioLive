@@ -40,7 +40,7 @@ jobs:
           test -x $HOME/tv-http/backup.sh
           curl -fsS -o /dev/null -w '%{http_code} %{redirect_url}\n' http://$lan:3100/login | tee login.txt
           grep -q "/setup" login.txt
-          curl -fsS http://$lan:3100/setup | grep -q "Welcome to TV Tender"
+          curl -fsS http://$lan:3100/setup | grep -q "Welcome to Tivio Live"
           curl -fsS http://$lan:3100/api/health
           # The app itself is reachable from this machine only (for an own reverse proxy), never the network.
           curl -fsS http://127.0.0.1:3101/api/health
@@ -174,7 +174,7 @@ jobs:
           set -eu
           grep -q "https://localhost/setup" https.log
           for i in $(seq 1 30); do curl -ksf https://localhost/api/health && break; sleep 2; done
-          curl -ksS https://localhost/setup | grep -q "Welcome to TV Tender"
+          curl -ksS https://localhost/setup | grep -q "Welcome to Tivio Live"
           # Only 80/443 face the network in HTTPS mode.
           if curl -fsS --max-time 3 http://$(hostname -I | awk '{print $1}'):3100/api/health; then echo "should not be reachable"; exit 1; fi
 
