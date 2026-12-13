@@ -1,4 +1,6 @@
-# All-in-one container
+# Tivio Live all-in-one container
+
+Tivio Live is part of Tivio and based on TV Tender. This image runs the Tivio Live app as a single container.
 
 The usual install runs TV Tender as several containers (app, PostgreSQL, Caddy, applier) with Docker Compose.
 Hosts that manage single containers, such as Unraid, can run this image instead: app, PostgreSQL 17 and Caddy
