@@ -146,7 +146,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     await shot("00-setup");
     await fill(setupCode.toLowerCase().replace("-", " ")); // forgiving about case and separators
     await page.waitForURL((u) => new URL(u).pathname.startsWith("/admin"));
-    expect((await page.locator("header nav").count()) === 1, "not signed in after setup");
+    expect((await page.locator('header [aria-label="Account menu"]').count()) === 1, "not signed in after setup");
     // Done once: /setup now sends people to sign in, and the old code is gone.
     // Leave the admin page first: with the cookie gone, its background prefetches would bounce to /login.
     await page.goto("about:blank");
@@ -171,7 +171,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     const t = await text();
     expect(t.includes("Getting started"), "no Getting started box");
     expect(!/No alerts/.test(t), "still shows 'No alerts'");
-    const nav = (await page.locator("header nav").innerText()).replace(/\s+/g, " ");
+    const nav = (await page.locator("#sidebar").textContent()).replace(/\s+/g, " ");
     expect(nav.includes("EPG") && nav.includes("How to") && !nav.includes("Guides"), `nav is "${nav}"`);
     await shot("01-home-empty");
     return nav;
@@ -180,7 +180,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     await page.goto(`${B}/admin`);
     const title = await page.title();
     expect(title.includes("Tivio Live"), `title is "${title}"`);
-    const label = await page.locator("header .brand svg").first().getAttribute("aria-label");
+    const label = await page.locator("header .nav-wordmark svg").first().getAttribute("aria-label");
     expect(label === "Tivio Live", `brand aria-label is "${label}"`);
     const fam = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
     expect(/inter/i.test(fam), `body font-family is ${fam}`);
@@ -188,6 +188,79 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     const loaded = await page.evaluate(() => [...document.fonts].some((f) => /inter/i.test(f.family) && f.status === "loaded"));
     expect(loaded, "Inter font file not loaded");
     return fam.slice(0, 60);
+  });
+  // ---------- Navigation: nav pill, profile menu, sidebar (drawer below 1280px) ----------
+  await step("Navigate with the sidebar (the drawer on phones closes after the click)", async () => {
+    await page.goto(`${B}/admin`);
+    if (phone) {
+      expect(!(await page.locator("#sidebar").isVisible()), "drawer open before the menu button");
+      await page.click('[aria-label="Open menu"]');
+      await page.locator("#sidebar").waitFor({ state: "visible" });
+      await page.waitForTimeout(300); // past the opening animation, for the screenshot
+      await shot("01b-drawer-open");
+    } else {
+      expect(!(await page.locator('[aria-label="Open menu"]').isVisible()), "menu button shown at 1280px");
+    }
+    await Promise.all([page.waitForURL(/\/admin\/users$/), page.locator("#sidebar a", { hasText: /^People$/ }).click()]);
+    const current = await page.locator('#sidebar a[aria-current="page"]').innerText();
+    expect(current.trim() === "People", `active link is "${current}"`);
+    if (phone) await until(async () => !(await page.locator("#sidebar").isVisible()), "drawer still open after navigating");
+    return phone ? "drawer opened, People, drawer closed" : "People";
+  });
+  await step("Profile menu: email, Exit admin and Sign out", async () => {
+    await page.goto(`${B}/admin`);
+    await page.click('[aria-label="Account menu"]');
+    const menu = page.locator("#account-menu");
+    await menu.waitFor({ state: "visible" });
+    await page.waitForTimeout(300); // past the opening animation, for the screenshot
+    const t = (await menu.innerText()).replace(/\s+/g, " ");
+    expect(t.includes("admin@test.local") && t.includes("Exit admin") && t.includes("Sign out"), `menu: ${t}`);
+    await shot("01c-profile-menu");
+    await page.keyboard.press("Escape");
+    await until(async () => !(await menu.isVisible()), "Esc didn't close the menu");
+    return t;
+  });
+  await step("Content starts below the nav pill", async () => {
+    const out = [];
+    for (const path of ["/admin", "/admin/users", "/admin/sources"]) {
+      await page.goto(B + path);
+      const [h1, pill] = await page.evaluate(() => [
+        document.querySelector("main h1")?.getBoundingClientRect().top ?? -1,
+        document.querySelector(".nav-pill")?.getBoundingClientRect().bottom ?? 1e9,
+      ]);
+      expect(h1 >= pill, `${path}: h1 top ${h1} above pill bottom ${pill}`);
+      out.push(`${path} ${Math.round(h1)}>=${Math.round(pill)}`);
+    }
+    return out.join(", ");
+  });
+  await step("Login and setup pages show the nav pill with the theme toggle", async () => {
+    const ctx = await browser.newContext(ctxOpts);
+    const p = await ctx.newPage();
+    try {
+      await p.goto(`${B}/login`);
+      expect((await p.locator('header .nav-pill [data-theme-toggle][aria-label="Switch theme"]').count()) === 1, "no theme toggle in the pill");
+      expect((await p.locator('header .nav-wordmark svg[aria-label="Tivio Live"]').count()) === 1, "no wordmark in the pill");
+      expect((await p.locator('[aria-label="Account menu"], #sidebar').count()) === 0, "menu or sidebar on the login page");
+      return "ok";
+    } finally { await ctx.close(); }
+  });
+  await step("Theme toggle in the pill flips data-theme; the choice survives a reload", async () => {
+    const ctx = await browser.newContext({ ...ctxOpts, colorScheme: "light" });
+    const p = await ctx.newPage();
+    try {
+      await p.goto(`${B}/login`);
+      const theme = () => p.evaluate(() => document.documentElement.dataset.theme ?? "");
+      const icon = () => p.evaluate(() => [...document.querySelectorAll("[data-theme-toggle] svg")].filter((s) => s.getBoundingClientRect().width > 0).map((s) => s.dataset.icon).join(","));
+      expect((await icon()) === "moon", `light shows ${await icon()}`);
+      await p.click("header [data-theme-toggle]");
+      expect((await theme()) === "dark", `after one click: ${await theme()}`);
+      expect((await icon()) === "sun", `dark shows ${await icon()}`);
+      await p.reload();
+      expect((await theme()) === "dark", `after reload: ${await theme()}`);
+      await p.click("header [data-theme-toggle]");
+      expect((await theme()) === "light", `after the second click: ${await theme()}`);
+      return "light -> dark (kept) -> light";
+    } finally { await ctx.close(); }
   });
   // Theme: own contexts without the E2E_THEME preset, so the stored choice is the step's own.
   await step("Theme follows data-theme on <html>", async () => {
@@ -1120,7 +1193,7 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
       await card.waitFor({ timeout: 15000 });
       const t = await card.innerText();
       expect(/Refreshing the guide/.test(t) && /Download feeds/.test(t) && /\d+%/.test(t), `card: ${t}`);
-      expect((await page.locator(".topbar .nav-busy").count()) === 1, "no spinner on the EPG menu link");
+      expect((await page.locator("#sidebar .nav-busy").count()) === 1, "no spinner on the EPG menu link");
       await shot("10a-epg-refreshing");
     } finally {
       await fetch(`${PROV}/__slowguide?ms=0`);
@@ -1319,6 +1392,10 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
     await login(up, "kid@test.local", "kidpassword1");
     const home = (await up.locator("main").innerText()).replace(/\s+/g, " ");
     expect(home.includes("Hi Kid") && home.includes("Local plain"), "home missing greeting or subscription");
+    const side = (await up.locator("#sidebar").textContent()).replace(/\s+/g, " ");
+    expect(side.includes("Home") && side.includes("Players") && !side.includes("People"), `kid sidebar: ${side}`);
+    const kidMenu = (await up.locator("#account-menu").textContent()).replace(/\s+/g, " ");
+    expect(kidMenu.includes("kid@test.local") && kidMenu.includes("Sign out") && !kidMenu.includes("Admin"), `kid menu: ${kidMenu}`);
     await up.goto(`${B}/account`);
     const acc = (await up.locator("main").innerText()).replace(/\s+/g, " ");
     expect(acc.includes("Phone"), "player not on account page");
@@ -1457,7 +1534,8 @@ export async function runChecks({ base: B, provider: PROV, shotsDir: SHOTS, chan
   });
   await step("Sign out", async () => {
     await page.goto(`${B}/admin`);
-    await Promise.all([page.waitForURL(/\/login/), page.click('header button:has-text("Sign out")')]);
+    await page.click('[aria-label="Account menu"]');
+    await Promise.all([page.waitForURL(/\/login/), page.click('#account-menu button:has-text("Sign out")')]);
     return "ok";
   });
 

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { MessageBar } from "@/components/MessageBar";
-import { Brand } from "@/components/Brand";
+import { NavPill } from "@/components/NavPill";
 import { redirect } from "next/navigation";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
 import { getSession } from "@/lib/auth";
@@ -22,24 +22,26 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const siteKey = turnstileSiteKey();
 
   return (
-    <main className="center-page">
-      <div className="center-brand"><Brand height={30} /></div>
-      <div className="card" style={{ width: "100%", maxWidth: 380 }}>
-        <h1>Sign in</h1>
-        <form action={login} className="stack">
-          <label>
-            Email
-            <input name="email" type="email" autoComplete="username" required autoFocus />
-          </label>
-          <label>
-            Password
-            <input name="password" type="password" autoComplete="current-password" required />
-          </label>
-          {siteKey && <TurnstileWidget key={randomUUID()} siteKey={siteKey} />}
-          {error && ERRORS[error] && <MessageBar tone="error" dismissible={false}>{ERRORS[error]}</MessageBar>}
-          <button type="submit">Sign in</button>
-        </form>
-      </div>
-    </main>
+    <>
+      <NavPill home="/login" />
+      <main className="center-page">
+        <div className="card" style={{ width: "100%", maxWidth: 380 }}>
+          <h1>Sign in</h1>
+          <form action={login} className="stack">
+            <label>
+              Email
+              <input name="email" type="email" autoComplete="username" required autoFocus />
+            </label>
+            <label>
+              Password
+              <input name="password" type="password" autoComplete="current-password" required />
+            </label>
+            {siteKey && <TurnstileWidget key={randomUUID()} siteKey={siteKey} />}
+            {error && ERRORS[error] && <MessageBar tone="error" dismissible={false}>{ERRORS[error]}</MessageBar>}
+            <button type="submit">Sign in</button>
+          </form>
+        </div>
+      </main>
+    </>
   );
 }

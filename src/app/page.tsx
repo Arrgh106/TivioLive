@@ -54,9 +54,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const now = new Date();
 
   return (
-    <>
-      <TopBar isAdmin={isAdmin} />
-      <main className="container" style={{ maxWidth: 820 }}>
+    <TopBar isAdmin={isAdmin} email={session.user.email ?? session.user.name ?? ""}>
+      <div style={{ maxWidth: 820 }}>
         <div className="page-head">
           <h1>Hi {firstName}</h1>
           <span className="spacer" />
@@ -121,7 +120,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
             </p>
           </>
         )}
-      </main>
-    </>
+      </div>
+    </TopBar>
   );
 }
