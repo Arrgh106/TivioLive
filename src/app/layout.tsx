@@ -1,23 +1,19 @@
 import type { Metadata } from "next";
-import { BRAND_NAME } from "@/lib/brand";
-import { THEME_SCRIPT } from "@/lib/theme-script";
-import { inter } from "./font";
+import localFont from "next/font/local";
 import "./globals.css";
 
+// Inter (SIL Open Font License, fonts/OFL.txt), served from here: no page asks another site for a font.
+const inter = localFont({ src: "./fonts/inter-latin.woff2", weight: "100 900", variable: "--font-inter", display: "swap" });
+
 export const metadata: Metadata = {
-  title: { default: BRAND_NAME, template: "%s · " + BRAND_NAME },
-  description: "IPTV subscriptions for the household's TVs, part of Tivio",
+  title: { default: "TV Tender", template: "%s · TV Tender" },
+  description: "Self-hosted IPTV guide and playlist manager",
   robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // suppressHydrationWarning: the theme script sets data-theme on <html> before React hydrates.
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
-      <head>
-        <meta name="color-scheme" content="light dark" />
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-      </head>
+    <html lang="en" className={inter.variable}>
       <body>{children}</body>
     </html>
   );

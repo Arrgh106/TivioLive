@@ -1,5 +1,5 @@
 // The header every playlist tab shares: back link, name and status, Sync/Test buttons, the page's
-// messages, and the tabs (Overview · Players · Categories · Guide · Logos · Settings).
+// messages, and the tabs (Overview · Players · Categories · Films & series (Xtream) · Guide · Logos · Settings).
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -13,10 +13,10 @@ import { MessageBar } from "@/components/MessageBar";
 import { SourceStatus } from "@/components/Status";
 import { SubmitButton } from "@/components/SubmitButton";
 import type { GuideStats } from "@/components/GuideCoverage";
-import { syncSourceAction, testSourceAction } from "../actions";
+import { acceptShortList, syncSourceAction, testSourceAction } from "../actions";
 import { AutoRefresh } from "../AutoRefresh";
 
-export type SourceTab = "overview" | "players" | "categories" | "guide" | "logos" | "settings";
+export type SourceTab = "overview" | "players" | "categories" | "films" | "guide" | "logos" | "settings";
 
 const ERRORS: Record<string, string> = {
   test: "Connection test failed. See the error below.",
@@ -33,6 +33,7 @@ const ERRORS: Record<string, string> = {
   unassigned: "Give this playlist to someone first: players belong to a person.",
   hasPlayers: "Players use this playlist, so it can't change owner. Move them to another of the owner's playlists, or revoke them, first.",
   owner: "That person doesn't exist any more.",
+  vodtype: "Movies and series are only available on Xtream Codes playlists.",
 };
 const NOTICES: Record<string, string> = {
   renamed: "Playlist renamed.",
@@ -49,7 +50,10 @@ const NOTICES: Record<string, string> = {
   movedClaimed: "Playlist given to them and the player moved to it. Its username and password are unchanged; the app picks up the new channel list when it next reloads it, and channel numbers may change.",
   epg: "Guide feed added. Click the refresh button (↻) next to the guide count to load it.",
   epgedit: "Feed saved. A new time shift is applied at the next guide refresh (within a few minutes).",
-  guide: "Guide refresh started. It takes a few minutes; see progress under EPG.",
+  guide: "Guide refresh started. It takes a few minutes; see progress under Guide in the menu.",
+  vodOn: "Movies & series are on for this playlist. Next: show the categories you want, then turn them on for the players (steps 2 and 3 below).",
+  vodAll: "Movies & series are on for every player on this playlist.",
+  vodOff: "Movies & series are off for this playlist. No player sees them now.",
 };
 
 export type HeaderMessages = { error?: string; ok?: string; fixes?: string; ids?: string };
@@ -67,6 +71,8 @@ export async function SourceHeader({ id, tab, messages = {} }: { id: string; tab
       lastError: true,
       lastSyncAt: true,
       lastCheckedAt: true,
+      shortListAt: true,
+      shortListDetail: true,
       syncLogs: { orderBy: { startedAt: "desc" }, where: { type: "CHANNELS" }, take: 1, select: { status: true } },
       _count: { select: { categories: true, playerLogins: { where: { revokedAt: null } } } },
     },
@@ -87,6 +93,8 @@ export async function SourceHeader({ id, tab, messages = {} }: { id: string; tab
     { key: "overview", label: "Overview", href: `/admin/sources/${id}` },
     { key: "players", label: "Players", href: `/admin/sources/${id}/players`, n: String(source._count.playerLogins) },
     { key: "categories", label: "Categories", href: `/admin/sources/${id}/categories`, n: `${visibleCategories}/${source._count.categories}` },
+    // Xtream playlists only: the films and series picker lives under this tab.
+    ...(source.type === "XTREAM" ? [{ key: "films" as const, label: "Movies & series", href: `/admin/sources/${id}/vod` }] : []),
     { key: "guide", label: "Guide", href: `/admin/sources/${id}/guide`, n: guidePct },
     { key: "logos", label: "Logos", href: `/admin/sources/${id}/logos` },
     { key: "settings", label: "Settings", href: `/admin/sources/${id}/settings` },
@@ -96,19 +104,19 @@ export async function SourceHeader({ id, tab, messages = {} }: { id: string; tab
     <>
       {running && <AutoRefresh seconds={3} />}
       <Link href="/admin/sources" className="back-link"><ArrowLeft size={14} aria-hidden="true" /> Playlists</Link>
-      <div className="page-head">
+      <div className="page-head playlist-head">
         <h1>{source.name}</h1>
-        <SourceStatus st={st} expiresAt={source.expiresAt} enabled={source.enabled} warnDays={expiryDays} />
+        <span className="as-pill"><SourceStatus st={st} expiresAt={source.expiresAt} enabled={source.enabled} warnDays={expiryDays} /></span>
         <span className="spacer" />
-        <form action={syncSourceAction}>
-          <input type="hidden" name="id" value={id} />
-          <input type="hidden" name="tab" value={tab} />
-          <SubmitButton disabled={running} pendingText="Starting sync…">{running ? "Syncing…" : "Sync channels now"}</SubmitButton>
-        </form>
         <form action={testSourceAction}>
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="tab" value={tab} />
           <SubmitButton className="secondary" pendingText="Testing…">Test connection</SubmitButton>
+        </form>
+        <form action={syncSourceAction}>
+          <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="tab" value={tab} />
+          <SubmitButton disabled={running} pendingText="Starting sync…">{running ? "Syncing…" : "Sync channels now"}</SubmitButton>
         </form>
       </div>
       <nav className="page-tabs" aria-label="Playlist">
@@ -125,6 +133,23 @@ export async function SourceHeader({ id, tab, messages = {} }: { id: string; tab
           {NOTICES[ok]}
           {carriedNote(fixes) && ` ${carriedNote(fixes)}`}
           {tvIdsNote(ids) && ` ${tvIdsNote(ids)}`}
+        </MessageBar>
+      )}
+      {source.shortListAt && (
+        <MessageBar
+          tone="warning"
+          title="Much shorter channel list"
+          dismissible={false}
+          action={
+            <form action={acceptShortList}>
+              <input type="hidden" name="id" value={id} />
+              <input type="hidden" name="tab" value={tab} />
+              <SubmitButton className="secondary" disabled={running} pendingText="Starting sync…">Use the new list</SubmitButton>
+            </form>
+          }
+        >
+          {source.shortListDetail} Your channels were kept, and TV Tender checks again every hour. If the change is
+          real, use the new list; it&apos;s used by itself after 3 days.
         </MessageBar>
       )}
       {source.lastError && (

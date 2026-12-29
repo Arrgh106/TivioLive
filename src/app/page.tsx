@@ -15,12 +15,11 @@ const ERRORS: Record<string, string> = {
   check: "You can't check that subscription.",
   checkrate: "That's a lot of checks. Wait a few minutes and try again.",
 };
-// Colour of the status edge on each subscription card (globals.css .status-edge).
-const EDGE: Record<StatusLevel, string> = {
-  ok: "ok",
-  problem: "bad",
-  ended: "bad",
-  unknown: "unknown",
+const BORDER: Record<StatusLevel, string> = {
+  ok: "var(--ok)",
+  problem: "var(--danger)",
+  ended: "var(--danger)",
+  unknown: "var(--border)",
 };
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -55,8 +54,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const now = new Date();
 
   return (
-    <TopBar isAdmin={isAdmin} email={session.user.email ?? session.user.name ?? ""}>
-      <div style={{ maxWidth: 820 }}>
+    <>
+      <TopBar isAdmin={isAdmin} />
+      <main className="container" style={{ maxWidth: 820 }}>
         <div className="page-head">
           <h1>Hi {firstName}</h1>
           <span className="spacer" />
@@ -65,11 +65,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         {error && ERRORS[error] && <MessageBar tone="error">{ERRORS[error]}</MessageBar>}
 
         <div className="card list-row" style={{ padding: "8px 16px" }}>
+          <Tv size={18} aria-hidden="true" className="muted" />
           {logins > 0 ? (
             <>
-              {/* The icon inside the text, so a narrow screen wraps the text, not the icon onto its own line. */}
               <span>
-                <Tv size={18} aria-hidden="true" className="muted" style={{ marginRight: 8 }} />
                 <strong>{logins}</strong> player{logins === 1 ? "" : "s"} (TV app logins). Channels, guide and server changes are
                 handled here; nothing to change on the TV.
               </span>
@@ -77,10 +76,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
               <Link href="/account" style={{ fontSize: 13 }}>Login details →</Link>
             </>
           ) : (
-            <span>
-              <Tv size={18} aria-hidden="true" className="muted" style={{ marginRight: 8 }} />
-              No players have been set up for you yet. Ask your admin to create one.
-            </span>
+            <span>No players have been set up for you yet. Ask your admin to create one.</span>
           )}
         </div>
 
@@ -91,7 +87,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
               {sources.map((s, i) => {
                 const st = serviceStatus(s, contact, now);
                 return (
-                  <div key={s.id} id={`s-${s.id}`} className={`card status-edge ${EDGE[st.level]}`}>
+                  <div key={s.id} id={`s-${s.id}`} className="card" style={{ borderLeft: `4px solid ${BORDER[st.level]}` }}>
                     <div className="list-row" style={{ paddingTop: 0, minHeight: 32 }}>
                       <strong>{s.name}</strong>
                       <span className="meta">{s.type === "M3U" ? "M3U playlist" : "Xtream Codes"}</span>
@@ -125,7 +121,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
             </p>
           </>
         )}
-      </div>
-    </TopBar>
+      </main>
+    </>
   );
 }

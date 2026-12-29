@@ -2,6 +2,8 @@ import Link from "next/link";
 import { deleteFeed, editFeed, moveFeedUp, toggleFeed } from "@/app/admin/guides/actions";
 import { Menu } from "@/components/Menu";
 import { Status } from "@/components/Status";
+import { SubmitButton } from "@/components/SubmitButton";
+import { hideLogin } from "@/lib/hide-login";
 
 export type FeedRowData = {
   id: string;
@@ -58,13 +60,13 @@ export function FeedTable({ feeds, editing, page }: { feeds: FeedRowData[]; edit
           )}
           <span className="feed-name">
             <strong>{e.url ? e.name : "Provider guide"}</strong>
-            <span className="muted feed-url" title={e.url ?? undefined}>{e.url ?? "xmltv.php"}</span>
+            <span className="muted feed-url" title={e.url ? hideLogin(e.url) : undefined}>{e.url ? hideLogin(e.url) : "xmltv.php"}</span>
             {e.lastError && <span className="error feed-url" title={e.lastError}>{e.lastError}</span>}
           </span>
           <span className="spacer" />
           <span className="muted feed-stats">
-            {e.channelCount.toLocaleString()} channels · {e.programCount.toLocaleString()} programmes · {ago(e.lastSyncAt)}
-            {e.shiftMinutes !== 0 && <> · <span title="Programme times are moved by this much">times {shiftLabel(e.shiftMinutes)}</span></>}
+            {e.channelCount.toLocaleString()} channels · {e.programCount.toLocaleString()} programs · {ago(e.lastSyncAt)}
+            {e.shiftMinutes !== 0 && <> · <span title="Program times are moved by this much">times {shiftLabel(e.shiftMinutes)}</span></>}
             {e.enabled && e.dataUntil && (() => {
               const left = e.dataUntil.getTime() - Date.now();
               const cls = left <= 0 ? "error" : left < LOW_MS ? "warn-text" : undefined;
@@ -85,19 +87,19 @@ export function FeedTable({ feeds, editing, page }: { feeds: FeedRowData[]; edit
             {i > 0 && (
               <form action={moveFeedUp}>
                 <input type="hidden" name="id" value={e.id} />
-                <button type="submit" className="menu-item" title="Earlier feeds win when several have the same channel">
+                <SubmitButton className="menu-item" title="Earlier feeds win when several have the same channel" pendingText="Saving…">
                   Move up
-                </button>
+                </SubmitButton>
               </form>
             )}
             <form action={toggleFeed}>
               <input type="hidden" name="id" value={e.id} />
-              <button type="submit" className="menu-item">{e.enabled ? "Disable" : "Enable"}</button>
+              <SubmitButton className="menu-item" pendingText="Saving…">{e.enabled ? "Disable" : "Enable"}</SubmitButton>
             </form>
             {e.url && (
               <form action={deleteFeed}>
                 <input type="hidden" name="id" value={e.id} />
-                <button type="submit" className="menu-item danger">Delete</button>
+                <SubmitButton className="menu-item danger" pendingText="Deleting…">Delete</SubmitButton>
               </form>
             )}
           </Menu>
@@ -110,7 +112,7 @@ export function FeedTable({ feeds, editing, page }: { feeds: FeedRowData[]; edit
                 Name <input name="name" defaultValue={e.name} maxLength={80} required />
               </label>
             )}
-            <label title="For a feed whose programmes start too early or too late: they all move by this much">
+            <label title="For a feed whose programs start too early or too late: they all move by this much">
               Move times by{" "}
               <select name="shiftMinutes" defaultValue={String(e.shiftMinutes)}>
                 {SHIFTS.map((m) => (
@@ -118,7 +120,7 @@ export function FeedTable({ feeds, editing, page }: { feeds: FeedRowData[]; edit
                 ))}
               </select>
             </label>
-            <button type="submit">Save</button>
+            <SubmitButton pendingText="Saving…">Save</SubmitButton>
             <Link href={`${page}#guide`} className="cancel-link">Cancel</Link>
           </form>
         )}

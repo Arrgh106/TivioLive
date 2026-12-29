@@ -5,19 +5,18 @@ import { decryptSecret } from "@/lib/crypto";
 import { db } from "@/lib/db";
 import { hasStoredGuide, xmltvResponse } from "@/lib/epg/serve";
 import { recordDownload } from "@/lib/activity";
-import { authenticatePlayer, noStore, playerChannelWhere } from "@/lib/player";
+import { authenticatePlayer, loginProblemResponse, noStore, playerChannelWhere } from "@/lib/player";
 import { bestBaseUrl } from "@/lib/xtream";
-import { BRAND_SLUG } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   const ctx = await authenticatePlayer(req, params.get("username"), params.get("password"));
-  if (!ctx) return new Response("Invalid login", noStore({ status: 401 }));
+  if (typeof ctx === "string") return loginProblemResponse(ctx);
   recordDownload(req, ctx.login.id, "GUIDE");
 
-  if (await hasStoredGuide(ctx.source.id)) return xmltvResponse(ctx.source.id, noStore(), ctx.source.preferFreeLogos, playerChannelWhere(ctx));
+  if (await hasStoredGuide(ctx.source.id)) return xmltvResponse(ctx.source.id, noStore(), ctx.source.preferFreeLogos, playerChannelWhere(ctx), params.get("tidy") === "1");
 
   if (ctx.source.type === "M3U") {
     // Not refreshed yet: send players to the playlist's own guide link if it had one.
@@ -26,7 +25,7 @@ export async function GET(req: Request) {
       orderBy: { priority: "asc" },
     });
     if (feed?.url) return Response.redirect(feed.url, 302);
-    const empty = `<?xml version="1.0" encoding="UTF-8"?>\n<tv generator-info-name="${BRAND_SLUG}"></tv>\n`;
+    const empty = '<?xml version="1.0" encoding="UTF-8"?>\n<tv generator-info-name="tv-tender"></tv>\n';
     return new Response(empty, noStore({ headers: { "Content-Type": "application/xml; charset=utf-8" } }));
   }
 

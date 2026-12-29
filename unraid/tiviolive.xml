@@ -11,7 +11,7 @@
   <Support>https://github.com/Arrgh106/TivioTvTender/issues</Support>
   <Project>https://github.com/Arrgh106/TivioTvTender</Project>
   <ReadMe>https://github.com/Arrgh106/TivioTvTender/blob/main/aio/README.md</ReadMe>
-  <Overview>Tivio Live — part of Tivio. Manages the IPTV subscriptions you already have: add each person's Xtream Codes or M3U subscription once, pick the categories they watch, fix up the guide, and give every TV its own login for TiviMate, IPTV Smarters or any other Xtream Codes player. Video never passes through the server: players are redirected to the provider. This all-in-one container includes the database (PostgreSQL 17). First visit: open the WebUI at /setup and enter the setup code from the container log. Based on TV Tender.</Overview>
+  <Overview>TV Tender (Tivio fork, one container). Manages the IPTV subscriptions you already have: add each person's Xtream Codes or M3U subscription once, pick the categories they watch, fix up the guide, and give every TV its own login for TiviMate, IPTV Smarters or any other Xtream Codes player. Video never passes through the server: players are redirected to the provider. This all-in-one container includes the database (PostgreSQL 17). First visit: open the WebUI at /setup and enter the setup code from the container log. Based on TV Tender.</Overview>
   <Category>MediaServer:Video Tools:Utilities</Category>
   <WebUI>http://[IP]:[PORT:3100]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/Arrgh106/TivioTvTender/main/unraid/tiviolive.xml</TemplateURL>

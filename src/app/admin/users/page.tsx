@@ -1,19 +1,29 @@
-import { CirclePause, ListVideo } from "lucide-react";
+import { CirclePause, ListVideo, Tv } from "lucide-react";
 import { carriedNote } from "@/lib/carry-fixes";
 import { tvIdsNote } from "@/lib/tv-ids";
 import Link from "next/link";
 import { Ago, EVENT_LABEL, flag } from "@/components/ActivityBits";
 import { AutoSubmitSelect } from "@/components/AutoSubmitSelect";
+import { Avatar } from "@/components/Avatar";
 import { Menu } from "@/components/Menu";
 import { MessageBar } from "@/components/MessageBar";
+import { PersonHead } from "@/components/PersonHead";
 import { PlayerLoginDetails } from "@/components/PlayerLoginDetails";
+import { SetupLink } from "@/components/SetupLink";
+import { TvAppSetup } from "@/components/TvAppSetup";
+import { TvCard } from "@/components/TvCard";
+import { tvAppsOn } from "@/lib/tv-apps";
 import { RowDisclosure } from "@/components/RowDisclosure";
 import { Dot, SourceStatus, Status, type Tone } from "@/components/Status";
 import { appName, deviceHint, ONLINE_MS } from "@/lib/activity";
 import { alertSettings } from "@/lib/alerts";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { setupState } from "@/lib/setup-link";
 import { serviceStatus, timeAgo } from "@/lib/status";
+import { PLAYER_MIN, playerVersion } from "@/lib/player-app";
+import { compareVersions } from "@/lib/updates";
+import { problemOutcome, REASONS } from "@/lib/playback";
 import { userLabel } from "@/lib/users";
 import { setIdleAlerts } from "../alerts/actions";
 import { assignSource } from "../sources/actions";
@@ -22,6 +32,8 @@ import { setUserGroup } from "./group-actions";
 import { allowSignIn, createManagedUser, createUser, deleteUser, removeSignIn, resetPassword, setUserDisabled } from "./actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { streamsInUse } from "@/lib/streams";
+
+export const metadata = { title: "People" };
 
 const ERRORS: Record<string, string> = {
   email: "Enter a valid email address.",
@@ -35,6 +47,7 @@ const ERRORS: Record<string, string> = {
   confirmDelete: "Tick the box to confirm deleting that person.",
   hasPlayers: "Players use that playlist, so it can't change owner. Move or revoke them first.",
   owner: "That person doesn't exist any more.",
+  appsOff: "TV Tender apps are off. Turn them on in Settings → TV Tender apps first.",
 };
 const NOTICES: Record<string, string> = {
   created: "Person added.",
@@ -48,6 +61,10 @@ const NOTICES: Record<string, string> = {
   unassigned: "Playlist moved back to the unassigned pool.",
   moved: "Playlist changed. The player keeps the same login and picks up the new channels the next time the app reloads its list; channel numbers may change.",
   movedClaimed: "Playlist given to them and the player switched to it. The player keeps the same login and picks up the new channels the next time the app reloads its list; channel numbers may change.",
+  appCode: "Setup code created. Text the server address and code below to whoever sets up the TV; it works once, for 7 days.",
+  appCodeCancelled: "Setup code canceled.",
+  setupLink: "Setup link created. Scan the code below, or send the link to whoever is at the TV.",
+  setupLinkCancelled: "Setup link canceled.",
 };
 
 const ACTIVE_STREAM_MS = 15 * 60_000;
@@ -56,11 +73,11 @@ const small = { fontSize: "13px" } as const;
 export default async function PeoplePage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; ok?: string; tv?: string; n?: string; fixes?: string; ids?: string; group?: string }>;
+  searchParams: Promise<{ error?: string; ok?: string; tv?: string; n?: string; fixes?: string; ids?: string; group?: string; add?: string }>;
 }) {
   const admin = await requireAdmin();
-  const { error, ok, tv, n, fixes, ids, group: filter = "" } = await searchParams;
-  const [unassigned, allUsers, { idleDays, expiryDays }, groups] = await Promise.all([
+  const { error, ok, tv, n, fixes, ids, add, group: filter = "" } = await searchParams;
+  const [unassigned, allUsers, { idleDays, expiryDays }, groups, tvApps] = await Promise.all([
     db.source.findMany({ where: { ownerUserId: null }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, enabled: true } }),
     db.user.findMany({
       orderBy: { createdAt: "asc" },
@@ -94,12 +111,13 @@ export default async function PeoplePage({
         playerLogins: {
           where: { revokedAt: null },
           orderBy: { createdAt: "asc" },
-          include: { events: { orderBy: { at: "desc" }, take: 12 }, _count: { select: { channels: true } } },
+          include: { events: { orderBy: { at: "desc" }, take: 12 }, problems: { orderBy: { startedAt: "desc" }, take: 8 }, _count: { select: { channels: true } } },
         },
       },
     }),
     alertSettings(),
     db.userGroup.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    tvAppsOn(),
   ]);
   const now = Date.now();
 
@@ -107,7 +125,9 @@ export default async function PeoplePage({
   const groupIds = new Set(groups.map((g) => g.id));
   const groupOf = (u: { groupId: string | null }) => (u.groupId && groupIds.has(u.groupId) ? u.groupId : "none");
   const active = filter === "none" || groupIds.has(filter) ? filter : "";
-  const users = active ? allUsers.filter((u) => groupOf(u) === active) : allUsers;
+  // People with nothing set up yet go last.
+  const empty = (u: { sources: unknown[]; playerLogins: unknown[] }) => u.sources.length === 0 && u.playerLogins.length === 0;
+  const users = (active ? allUsers.filter((u) => groupOf(u) === active) : [...allUsers]).sort((a, b) => Number(empty(a)) - Number(empty(b)));
   const sections = groups.length
     ? [...groups.map((g) => ({ key: g.id, name: g.name })), { key: "none", name: "No group" }]
         .filter((sec) => !active || sec.key === active)
@@ -136,10 +156,13 @@ export default async function PeoplePage({
         className="people-head"
         toggleText="+ Add a person"
         toggleLabel="Add a person"
-        defaultOpen={allUsers.length <= 1 || ["email", "name", "password", "exists"].includes(error ?? "")}
+        defaultOpen={add === "1" || allUsers.length <= 1 || ["email", "name", "password", "exists"].includes(error ?? "")}
         head={
           <>
-            <h1>People</h1>
+            <div className="page-title">
+              <h1>People</h1>
+              {!groups.length && allUsers.length > 0 && <p className="people-summary">{summary(allUsers)}</p>}
+            </div>
             {groups.length > 0 && (
               <nav className="tabs" aria-label="Show a group">
                 {[{ key: "", name: "All" }, ...groups.map((g) => ({ key: g.id, name: g.name })), { key: "none", name: "No group" }].map((t) => (
@@ -206,7 +229,6 @@ export default async function PeoplePage({
           {tvIdsNote(ids) && ` ${tvIdsNote(ids)}`}
         </MessageBar>
       )}
-      {!groups.length && allUsers.length > 0 && <p className="people-summary">{summary(allUsers)}</p>}
 
       {sections.map((sec) => (
       <section key={sec.key} className="people-group" aria-label={sec.name || undefined}>
@@ -217,7 +239,7 @@ export default async function PeoplePage({
           </div>
         )}
       {sec.users.length === 0 && <p className="empty card">Nobody in {sec.name} yet. Pick it in the Group dropdown on a person's card.</p>}
-      <div style={{ display: "grid", gap: "12px" }}>
+      <div className="people-cards">
         {sec.users.map((u) => {
           const signIn = u.passwordHash != null;
           const isSelf = u.id === admin.userId;
@@ -230,22 +252,25 @@ export default async function PeoplePage({
           ];
           const playersOn = (sourceId: string) => u.playerLogins.filter((l) => l.sourceId === sourceId);
           return (
-            <section key={u.id} id={`user-${u.id}`} className="card" style={{ scrollMarginTop: "1rem" }}>
-              {/* Who; Account settings fold out under the name */}
-              <RowDisclosure
-                className="card-head"
-                toggleText={`Account${u._count.sessions > 0 ? ` · ${u._count.sessions} session${u._count.sessions === 1 ? "" : "s"}` : ""}`}
-                toggleLabel={`Account settings for ${label}`}
+            <section key={u.id} id={`user-${u.id}`} className="card person-card">
+              <PersonHead
                 head={
                   <>
+                    <Avatar name={label} active={!empty(u)} />
                     <div className="person-name">
                       <div className="person-title">
                         <h2>{label}</h2>
-                        {u.name && u.email && <span className="muted" style={small}>{u.email}</span>}
+                        {u.name && u.email && <span className="muted" style={{ ...small, overflowWrap: "anywhere" }}>{u.email}</span>}
                         {u.role === "ADMIN" && <span className="badge admin">admin</span>}
                         {u.disabled && <Status tone="neutral" icon={CirclePause} label="Disabled" />}
                       </div>
-                      <PersonStatus players={u.playerLogins} isOn={isOn} isIdle={isIdle} idleDays={idleDays} />
+                      <PersonStatus players={u.playerLogins} isOn={isOn} isIdle={isIdle} idleDays={idleDays}>
+                        {!signIn
+                          ? "managed by you, no website login"
+                          : u.lastLoginAt
+                            ? `website: signed in ${timeAgo(u.lastLoginAt)}`
+                            : "website: never signed in"}
+                      </PersonStatus>
                     </div>
                     {groups.length > 0 && (
                       <form action={setUserGroup} className="row-form group-pick">
@@ -254,26 +279,23 @@ export default async function PeoplePage({
                         <AutoSubmitSelect name="groupId" value={groupIds.has(u.groupId ?? "") ? u.groupId! : ""} options={groupOptions} label={`Group for ${label}`} />
                       </form>
                     )}
-                    <span className="spacer" />
-                    <span className="muted" style={{ fontSize: "12px" }}>
-                      {!signIn
-                        ? "managed · no website login"
-                        : u.lastLoginAt
-                          ? `website: signed in ${timeAgo(u.lastLoginAt)}`
-                          : "website: never signed in"}
-                    </span>
                   </>
                 }
-              >
+                panels={[
+                  {
+                    key: "account",
+                    text: `Account${u._count.sessions > 0 ? ` · ${u._count.sessions} session${u._count.sessions === 1 ? "" : "s"}` : ""}`,
+                    label: `Account settings for ${label}`,
+                    content: (
                 <div className="account-panel">
                 <div style={{ display: "flex", gap: "8px 12px", flexWrap: "wrap", alignItems: "center" }}>
                   {!isSelf && (
                     <form action={setUserDisabled}>
                       <input type="hidden" name="userId" value={u.id} />
                       <input type="hidden" name="disabled" value={String(!u.disabled)} />
-                      <button type="submit" className={u.disabled ? "secondary" : "danger"}>
+                      <SubmitButton className={u.disabled ? "secondary" : "danger"} pendingText="Saving…">
                         {u.disabled ? "Enable" : "Disable"}
-                      </button>
+                      </SubmitButton>
                     </form>
                   )}
                   {signIn ? (
@@ -289,14 +311,14 @@ export default async function PeoplePage({
                           autoComplete="new-password"
                           aria-label={`New password for ${label}`}
                         />
-                        <button type="submit" className="secondary">Reset password</button>
+                        <SubmitButton className="secondary" pendingText="Saving…">Reset password</SubmitButton>
                       </form>
                       {!isSelf && u.role !== "ADMIN" && (
                         <form action={removeSignIn}>
                           <input type="hidden" name="userId" value={u.id} />
-                          <button type="submit" className="link" title="Signs them out; playlists and players stay">
+                          <SubmitButton className="link" title="Signs them out; playlists and players stay" pendingText="Saving…">
                             Remove website login
-                          </button>
+                          </SubmitButton>
                         </form>
                       )}
                     </>
@@ -313,7 +335,7 @@ export default async function PeoplePage({
                         autoComplete="new-password"
                         aria-label={`Password for ${label}`}
                       />
-                      <button type="submit" className="secondary">Allow website login</button>
+                      <SubmitButton className="secondary" pendingText="Saving…">Allow website login</SubmitButton>
                     </form>
                   )}
                 </div>
@@ -324,7 +346,7 @@ export default async function PeoplePage({
                       <input type="checkbox" name="confirm" required />
                       Delete {label} for good
                     </label>
-                    <button type="submit" className="danger">Delete person</button>
+                    <SubmitButton className="danger" pendingText="Deleting…">Delete person</SubmitButton>
                     <span className="muted" style={small}>
                       {u.sources.length > 0
                         ? `${u.sources.length} playlist${u.sources.length === 1 ? " goes" : "s go"} back to unassigned`
@@ -337,12 +359,45 @@ export default async function PeoplePage({
                   </form>
                 )}
                 </div>
-              </RowDisclosure>
+                    ),
+                  },
+                  ...(playerOptions.length > 0
+                    ? [{
+                        key: "new-player",
+                        text: "+ New player",
+                        label: `Add a player for ${label}`,
+                        content: (
+                  <form action={createPlayerLogin} className="row-form new-player-form">
+                    <input type="hidden" name="back" value="users" />
+                    <input type="hidden" name="userId" value={u.id} />
+                    <input name="name" placeholder="e.g. Living room TV" maxLength={60} aria-label="Player name" />
+                    {u.sources.length === 1 && unassigned.length === 0 ? (
+                      <input type="hidden" name="sourceId" value={u.sources[0].id} />
+                    ) : (
+                      <select name="sourceId" defaultValue={u.sources.find((s) => s.enabled)?.id ?? playerOptions[0].value} aria-label="Playlist">
+                        {[...new Set(playerOptions.map((o) => o.group))].map((g) => {
+                          const opts = playerOptions.filter((o) => o.group === g).map((o) => (
+                            <option key={o.value} value={o.value}>{o.label}</option>
+                          ));
+                          return g ? <optgroup key={g} label={g}>{opts}</optgroup> : opts;
+                        })}
+                      </select>
+                    )}
+                    <SubmitButton className="secondary" pendingText="Adding…">Add player</SubmitButton>
+                  </form>
+                        ),
+                      }]
+                    : []),
+                ]}
+              />
+              {playerOptions.length === 0 && (
+                <p className="person-note">
+                  No playlists to use: <Link href={`/admin/sources?add=1&owner=${u.id}#add-source`}>add one</Link> first.
+                </p>
+              )}
 
-              {/* Playlists */}
-              <div className="section-head list-row">
-                <h3>Playlists <span className="count">{u.sources.length}</span></h3>
-              </div>
+              {u.sources.length > 0 && (
+                <div className="person-lists">
               {u.sources.map((s) => {
                 const st = serviceStatus(s, null);
                 const players = playersOn(s.id);
@@ -379,132 +434,115 @@ export default async function PeoplePage({
                           <input type="hidden" name="id" value={s.id} />
                           <input type="hidden" name="ownerUserId" value="" />
                           <input type="hidden" name="back" value="users" />
-                          <button type="submit" className="menu-item">Unassign (back to the pool)</button>
+                          <SubmitButton className="menu-item" pendingText="Saving…">Unassign (back to the pool)</SubmitButton>
                         </form>
                       </Menu>
                     )}
                   </div>
                 );
               })}
-
-              {/* Players; "+ New player" folds out the add form, like Account */}
-              {playerOptions.length > 0 ? (
-                <RowDisclosure
-                  className="section-head"
-                  toggleText="+ New player"
-                  toggleLabel={`Add a player for ${label}`}
-                  head={
-                    <>
-                      <h3>Players <span className="count">{u.playerLogins.length}</span></h3>
-                      <span className="spacer" />
-                    </>
-                  }
-                >
-                  <form action={createPlayerLogin} className="row-form new-player-form">
-                    <input type="hidden" name="back" value="users" />
-                    <input type="hidden" name="userId" value={u.id} />
-                    <input name="name" placeholder="e.g. Living room TV" maxLength={60} aria-label="Player name" />
-                    {u.sources.length === 1 && unassigned.length === 0 ? (
-                      <input type="hidden" name="sourceId" value={u.sources[0].id} />
-                    ) : (
-                      <select name="sourceId" defaultValue={u.sources.find((s) => s.enabled)?.id ?? playerOptions[0].value} aria-label="Playlist">
-                        {[...new Set(playerOptions.map((o) => o.group))].map((g) => {
-                          const opts = playerOptions.filter((o) => o.group === g).map((o) => (
-                            <option key={o.value} value={o.value}>{o.label}</option>
-                          ));
-                          return g ? <optgroup key={g} label={g}>{opts}</optgroup> : opts;
-                        })}
-                      </select>
-                    )}
-                    <SubmitButton className="secondary" pendingText="Adding…">Add player</SubmitButton>
-                  </form>
-                </RowDisclosure>
-              ) : (
-                <div className="section-head list-row">
-                  <h3>Players <span className="count">{u.playerLogins.length}</span></h3>
-                  <span className="spacer" />
-                  <span className="muted" style={{ fontSize: "12px" }}>
-                    No playlists to use: <Link href={`/admin/sources?add=1&owner=${u.id}#add-source`}>add one</Link> first.
-                  </span>
                 </div>
               )}
+
+              {u.playerLogins.length > 0 && (
+              <div className="tv-grid">
               {u.playerLogins.map((l) => {
                 const seen = l.lastUsedAt ? now - l.lastUsedAt.getTime() : null;
                 const online = seen != null && seen < ONLINE_MS;
                 const idle = seen != null && seen > idleDays * 86_400_000;
-                const [tone, dotLabel]: [Tone, string] =
+                const [tone, state]: [Tone, string] =
                   seen == null ? ["neutral", "Never connected"] : online ? ["success", "Online"] : idle ? ["warning", `Not seen for ${idleDays}+ days`] : ["neutral", "Offline"];
                 const app = appName(l.lastUserAgent);
                 const player = appName(l.lastPlayerUa);
+                const appVer = playerVersion(l.lastUserAgent);
+                const oldApp = appVer != null && compareVersions(appVer, PLAYER_MIN) < 0;
                 const device = deviceHint(l.lastPlayerUa) ?? deviceHint(l.lastUserAgent);
+                const setup = setupState(l);
                 return (
-                  <RowDisclosure
-                    key={l.id}
-                    className="player-row"
-                    toggleLabel={`Login and details for ${l.name}`}
+                  <TvCard
+                    // A new setup link opens the card it was made on, also when the address stays the same.
+                    key={`${l.id}:${tv === l.id ? (l.setupAt?.getTime() ?? "") : ""}`}
+                    name={l.name}
                     defaultOpen={tv === l.id}
                     head={
                       <>
-                        <Dot tone={tone} hollow={seen == null} label={dotLabel} />
-                        <strong className="row-name">{l.name}</strong>
-                        <span className="muted" style={small}>
+                        <div className="tv-head">
+                          <Tv size={20} aria-hidden="true" />
+                          <strong className="row-name">{l.name}</strong>
+                          {oldApp && <span className="badge update" title={`TV Tender Player ${appVer} is out of date`}>app update</span>}
+                          <span className={`pill ${tone}`}>{state}</span>
+                      <Menu label={`More actions for ${l.name}`}>
+                        <form action={setIdleAlerts}>
+                          <input type="hidden" name="id" value={l.id} />
+                          <input type="hidden" name="on" value={l.idleAlerts ? "0" : "1"} />
+                          <SubmitButton className="menu-item" title={`Alert when this player hasn't connected for ${idleDays} days`} pendingText="Saving…">
+                            {l.idleAlerts ? "Idle alerts: on (turn off for a spare player)" : "Idle alerts: off (turn on)"}
+                          </SubmitButton>
+                        </form>
+                        <Link href={`/admin/sources/${l.sourceId}/players`} className="menu-item">Open its playlist</Link>
+                        <form action={revokePlayerLogin}>
+                          <input type="hidden" name="id" value={l.id} />
+                          <SubmitButton className="menu-item danger" pendingText="Revoking…">Revoke (stops working now)</SubmitButton>
+                        </form>
+                      </Menu>
+                        </div>
+                        <p className="tv-line">
                           {app && `${app} · `}
                           {seen == null
-                            ? `never connected · login ${l.username}`
+                            ? "No app has signed in yet"
                             : online
                               ? l.lastChannel && l.lastPlayAt
                                 ? <>on <b>{l.lastChannel}</b>, started {timeAgo(l.lastPlayAt)}</>
                                 : "online now"
                               : <>{idle ? <span className="tone-warning">not seen for {timeAgo(l.lastUsedAt!).replace(" ago", "")}</span> : `seen ${timeAgo(l.lastUsedAt!)}`}{l.lastChannel && <> · last on <b>{l.lastChannel}</b></>}</>}
                           {!l.idleAlerts && " · spare (no idle alerts)"}
-                        </span>
-                        <span className="spacer" />
+                          {setup === "live" && " · setup link ready under Show login"}
+                        </p>
+                        <div className="tv-field">
+                          <span aria-hidden="true">Playlist on this TV</span>
+                          {playerOptions.length > 1 ? (
+                            <form action={movePlayerLogin}>
+                              <input type="hidden" name="id" value={l.id} />
+                              <input type="hidden" name="back" value="users" />
+                              <AutoSubmitSelect name="sourceId" value={l.sourceId} options={playerOptions} label={`Playlist for ${l.name}`} />
+                            </form>
+                          ) : (
+                            <span className="tv-only">{u.sources.find((s) => s.id === l.sourceId)?.name}</span>
+                          )}
+                        </div>
+                      </>
+                    }
+                    actions={
+                      <>
                         <Link
                           href={`/admin/players/${l.id}/channels`}
-                          className="player-channels"
+                          className="button-link secondary player-channels"
                           title={l.customList ? "This player has its own channel list" : "This player gets the playlist's channels"}
                         >
                           <ListVideo size={14} aria-hidden="true" />
                           {l.customList ? `Own list · ${l._count.channels}` : "Channels"}
                         </Link>
-                        {playerOptions.length > 1 ? (
-                          <form action={movePlayerLogin} className="row-form">
-                            <input type="hidden" name="id" value={l.id} />
-                            <input type="hidden" name="back" value="users" />
-                            <AutoSubmitSelect name="sourceId" value={l.sourceId} options={playerOptions} label={`Playlist for ${l.name}`} />
-                          </form>
-                        ) : (
-                          <span className="muted" style={small}>{u.sources.find((s) => s.id === l.sourceId)?.name}</span>
-                        )}
+                        {setup !== "live" && <SetupLink login={l} back="users" />}
                       </>
                     }
-                    actions={
-                      <Menu label={`More actions for ${l.name}`}>
-                        <form action={setIdleAlerts}>
-                          <input type="hidden" name="id" value={l.id} />
-                          <input type="hidden" name="on" value={l.idleAlerts ? "0" : "1"} />
-                          <button type="submit" className="menu-item" title={`Alert when this player hasn't connected for ${idleDays} days`}>
-                            {l.idleAlerts ? "Idle alerts: on (turn off for a spare player)" : "Idle alerts: off (turn on)"}
-                          </button>
-                        </form>
-                        <Link href={`/admin/sources/${l.sourceId}/players`} className="menu-item">Open its playlist</Link>
-                        <form action={revokePlayerLogin}>
-                          <input type="hidden" name="id" value={l.id} />
-                          <button type="submit" className="menu-item danger">Revoke (stops working now)</button>
-                        </form>
-                      </Menu>
-                    }
                   >
-                    <div style={{ display: "grid", gap: "8px" }}>
+                    <div className="tv-details">
                         <PlayerLoginDetails login={l} />
+                        {setup === "live" && <SetupLink login={l} back="users" />}
+                        {tvApps && <TvAppSetup login={l} />}
                         <table>
                           <tbody>
                             <tr>
                               <td className="muted" style={{ width: 170 }}>App / device</td>
                               <td>
-                                {app ?? <span className="muted">unknown</span>}
+                                {app ?? <span className="muted">unknown</span>}{appVer && ` ${appVer}`}
                                 {player && player !== app && <span className="muted"> · plays with {player}</span>}
                                 {device && <span className="muted"> · {device}</span>}
+                                {oldApp && (
+                                  <div className="warn-text" style={small}>
+                                    Out of date: this server works best with {PLAYER_MIN} or later. On the TV: Settings → About → Install update.
+                                  </div>
+                                )}
                               </td>
                             </tr>
                             <tr>
@@ -517,6 +555,19 @@ export default async function PeoplePage({
                               <td className="muted">Last address</td>
                               <td>{l.lastIp ? <>{l.lastIp} {flag(l.lastCountry)}</> : <span className="muted">—</span>}</td>
                             </tr>
+                            {l.problems.length > 0 && (
+                              <tr>
+                                <td className="muted" style={{ verticalAlign: "top" }}>Playback problems</td>
+                                <td>
+                                  {l.problems.map((p) => (
+                                    <div key={p.id} className={p.recovered ? "muted" : undefined}>
+                                      <span className="muted" title={p.startedAt.toISOString()}>{timeAgo(p.startedAt)}</span> · <strong>{p.channel}</strong> · {REASONS[p.reason] ?? p.reason}{" "}
+                                      <span className="muted">({problemOutcome(p, now)})</span>
+                                    </div>
+                                  ))}
+                                </td>
+                              </tr>
+                            )}
                             {l.events.length > 0 && (
                               <tr>
                                 <td className="muted" style={{ verticalAlign: "top" }}>Recent activity</td>
@@ -535,12 +586,14 @@ export default async function PeoplePage({
                         </table>
                         <p className="muted" style={{ margin: 0, fontSize: "12px" }}>
                           The server only hands out redirects, so it knows when a channel was started, not how long it was watched.
+                          Only TV Tender Player says when a channel won&apos;t play.
                         </p>
                     </div>
-                  </RowDisclosure>
+                  </TvCard>
                 );
               })}
-
+              </div>
+              )}
             </section>
           );
         })}
@@ -559,13 +612,15 @@ function PersonStatus<L extends { name: string; idleAlerts: boolean; lastUsedAt:
   isOn,
   isIdle,
   idleDays,
+  children,
 }: {
   players: L[];
   isOn: (l: L) => boolean;
   isIdle: (l: L) => boolean;
   idleDays: number;
+  children: React.ReactNode;
 }) {
-  if (players.length === 0) return <div className="person-status muted">No TVs yet</div>;
+  if (players.length === 0) return <div className="person-status muted">No TVs yet · {children}</div>;
   const on = players.filter(isOn).length;
   const idle = players.filter(isIdle).map((l) => l.name);
   const never = players.filter((l) => l.lastUsedAt == null).map((l) => l.name);
@@ -578,6 +633,7 @@ function PersonStatus<L extends { name: string; idleAlerts: boolean; lastUsedAt:
       </span>
       {idle.length > 0 && <span className="tone-warning"> · {list(idle)} not seen for {idleDays}+ days</span>}
       {never.length > 0 && <span className="muted"> · {list(never)} never connected</span>}
+      <span className="muted"> · {children}</span>
     </div>
   );
 }

@@ -1,11 +1,15 @@
 // Admin alerts: problems the admin should hear about before a remote user notices. The scheduler
 // evaluates every rule; each problem opens one Alert row, which is updated while it lasts and
-// resolved automatically once it clears. Nothing is pushed anywhere yet: alerts show in the admin
-// pages and at /api/admin/alerts (for a future phone app's native notifications).
+// resolved automatically once it clears. Alerts show in the admin pages and at /api/admin/alerts, and go
+// to the admin's phone when that is turned on (notify.ts).
 import type { AlertKind, AlertSettings } from "@prisma/client";
+import { backupStatus } from "./backups";
 import { db } from "./db";
 import { readStatus, reasonText } from "./network";
-import { ownerLabel, userLabel } from "./users";
+import { pushAlerts } from "./notify";
+import { playbackAlerts } from "./playback";
+import { isWindowsInstall } from "./updates";
+import { ownerLabel, possessive, userLabel } from "./users";
 
 const DAY = 86_400_000;
 const KEEP_RESOLVED_DAYS = 30;
@@ -24,6 +28,9 @@ export const ALERT_DEFAULTS: AlertConfig = {
   idleDevices: true,
   idleDays: 3,
   streamsFull: false,
+  backupOld: true,
+  backupDays: 3,
+  playback: true,
 };
 
 /** Allowed range for each number setting (the settings form and the save action both use it). */
@@ -32,6 +39,7 @@ export const ALERT_LIMITS = {
   guideFailures: [1, 10],
   expiryDays: [1, 60],
   idleDays: [1, 60],
+  backupDays: [1, 60],
 } as const satisfies Partial<Record<keyof AlertConfig, readonly [number, number]>>;
 
 /** Settings from Admin -> Alerts; the defaults until they are first saved. */
@@ -46,7 +54,6 @@ type Found = { key: string; kind: AlertKind; title: string; detail?: string; hre
 
 const days = (ms: number) => Math.max(1, Math.round(ms / DAY));
 const date = (d: Date) => d.toISOString().slice(0, 10);
-const possessive = (n: string) => (n.endsWith("s") ? `${n}'` : `${n}'s`);
 const sentence = (t: string) => (/[.!?]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
 
 async function detect(now: number, cfg: AlertConfig): Promise<Found[]> {
@@ -62,6 +69,8 @@ async function detect(now: number, cfg: AlertConfig): Promise<Found[]> {
       expiresAt: true,
       streamsFullAt: true,
       streamsFullDetail: true,
+      shortListAt: true,
+      shortListDetail: true,
       owner: { select: { name: true, email: true } },
       urls: { select: { url: true, lastOkAt: true, lastError: true } },
       syncLogs: { where: { type: "EPG", status: { not: "RUNNING" } }, orderBy: { startedAt: "desc" }, take: cfg.guideFailures, select: { status: true, message: true } },
@@ -79,6 +88,17 @@ async function detect(now: number, cfg: AlertConfig): Promise<Found[]> {
         kind: "SOURCE_ERROR",
         title: `${s.name} (${who}) isn't working`,
         detail: `${sentence(s.lastError)}${lastOk ? ` Last worked ${date(new Date(lastOk))}.` : ""}`,
+        href,
+      });
+    }
+
+    // A list that suddenly came back much shorter: the channels are kept, the admin decides (sync.ts).
+    if (cfg.sourceErrors && s.shortListAt) {
+      found.push({
+        key: `short:${s.id}`,
+        kind: "SOURCE_ERROR",
+        title: `${s.name} (${who}) sent a much shorter channel list`,
+        detail: `${s.shortListDetail ?? ""} The channels you have were kept.`.trim(),
         href,
       });
     }
@@ -132,6 +152,31 @@ async function detect(now: number, cfg: AlertConfig): Promise<Found[]> {
         title: `All streams were in use on ${s.name} (${ownerLabel(s.owner)})`,
         detail: s.streamsFullDetail ?? undefined,
         href: `/admin/sources/${s.id}`,
+      });
+    }
+  }
+
+  if (cfg.playback) found.push(...(await playbackAlerts(now)));
+
+  if (cfg.backupOld) {
+    const b = await backupStatus();
+    const age = b ? now - (b.okAt ?? b.since).getTime() : 0;
+    if (b && age >= cfg.backupDays * DAY) {
+      const log = isWindowsInstall()
+        ? "See TVTender.out.log (Start menu → TV Tender logs)."
+        : "On the server, in the TV Tender folder: docker compose logs backup";
+      found.push({
+        key: "backup",
+        kind: "BACKUP_OLD",
+        title: b.okAt ? `No backup for ${days(age)} days` : "TV Tender has no backups yet",
+        detail: b.okAt
+          ? `The last one that worked was ${date(b.okAt)}.${b.failedAt ? ` The last try, ${date(b.failedAt)}, failed: is the disk full?` : ""} ${log}`
+          : b.failedAt
+            ? `The last try, ${date(b.failedAt)}, failed: is the disk full? ${log}`
+            : isWindowsInstall()
+              ? log
+              : "Run the installer again (Settings → Updates has the command): it turns on nightly backups.",
+        href: "/admin/settings#about",
       });
     }
   }
@@ -230,11 +275,22 @@ async function guideHealth(now: number, sources: { id: string; name: string; own
 }
 
 let running: Promise<number> | null = null;
+let again: Promise<number> | null = null;
 
 /** Opens new alerts, refreshes ongoing ones and resolves those that cleared. Returns the open count. */
-export function evaluateAlerts(now = Date.now()): Promise<number> {
-  // The scheduler and "Check now" never evaluate at the same time (that could open duplicates).
-  running ??= evaluate(now).finally(() => {
+export function evaluateAlerts(): Promise<number> {
+  // Never two at the same time (that could open duplicates). A check that's under way may have read its data before
+  // the news this call is about, so it's followed by one more, shared by everyone who asked in the meantime.
+  if (running) {
+    again ??= running
+      .catch(() => 0)
+      .then(() => {
+        again = null;
+        return evaluateAlerts();
+      });
+    return again;
+  }
+  running = evaluate(Date.now()).finally(() => {
     running = null;
   });
   return running;
@@ -258,6 +314,7 @@ async function evaluate(now: number) {
   const cleared = open.filter((a) => !seen.has(a.key)).map((a) => a.id);
   if (cleared.length) await db.alert.updateMany({ where: { id: { in: cleared } }, data: { resolvedAt: at } });
   await db.alert.deleteMany({ where: { resolvedAt: { lt: new Date(now - KEEP_RESOLVED_DAYS * DAY) } } });
+  void pushAlerts(); // to the admin's phone, when that's on
   return seen.size;
 }
 

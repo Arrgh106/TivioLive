@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
+import { ArrowLeft, CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
 import { MessageBar } from "@/components/MessageBar";
 import { NetworkSwitch } from "@/components/NetworkSwitch";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -26,13 +26,14 @@ import {
   type Setup,
 } from "@/lib/network";
 import { switchNetwork } from "./actions";
-import { BRAND_NAME } from "@/lib/brand";
+
+export const metadata = { title: "Network" };
 
 export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, string> = {
   domain: "Enter a domain like tv.example.com (no https://, no path).",
-  port: `Enter a port from 1024 to 65535 (not 3101, which ${BRAND_NAME} uses itself).`,
+  port: "Enter a port from 1024 to 65535 (not 3101, which TV Tender uses itself).",
   password: "That password isn't right. Nothing was changed.",
   rate: "Too many tries. Wait 15 minutes and try again.",
   noapplier: "The applier isn't running, so nothing was changed.",
@@ -64,10 +65,15 @@ export default async function NetworkPage({ searchParams }: { searchParams: Prom
   const status = await readStatus();
 
   const head = (
-    <div className="page-head">
-      <h1>Network</h1>
-      <Link href="/admin/settings" className="muted">← Settings</Link>
-    </div>
+    <>
+      <Link href="/admin/settings#network" className="back-link"><ArrowLeft size={14} aria-hidden="true" /> Settings</Link>
+      <div className="page-head">
+        <div className="page-title">
+          <h1>Network</h1>
+          <p>How TVs and you reach this server</p>
+        </div>
+      </div>
+    </>
   );
 
   if (!status) {
@@ -76,7 +82,7 @@ export default async function NetworkPage({ searchParams }: { searchParams: Prom
         {head}
         <div className="card">
           <MessageBar tone="info" dismissible={false} title="Changes here need the applier">
-            The installer adds it: run the installer again in the server&apos;s install folder (it keeps your settings and data).
+            The installer adds it: run the installer again in the server&apos;s TV Tender folder (it keeps your settings and data).
             Until then, change the setup with the installer&apos;s <code>--reconfigure</code> option.
           </MessageBar>
           {process.env.PUBLIC_URL && (
@@ -110,11 +116,11 @@ export default async function NetworkPage({ searchParams }: { searchParams: Prom
       {head}
       {q.error && ERRORS[q.error] && <MessageBar tone="error">{ERRORS[q.error]}</MessageBar>}
 
-      <h2>Now</h2>
       <CurrentSetup status={status} />
 
-      <h2 id="change">Change</h2>
-      <form method="get" action="/admin/settings/network#check" className="card network-form">
+      <form method="get" action="/admin/settings/network#check" className="card list-card" id="change">
+        <div className="list-card-head"><h2>Change</h2></div>
+        <div className="card-body network-form">
         <input type="hidden" name="check" value="1" />
         <input type="hidden" name="kind" value={kind} />
         <fieldset className="radio-cards">
@@ -151,6 +157,7 @@ export default async function NetworkPage({ searchParams }: { searchParams: Prom
         <div className="row-form" style={{ justifyContent: "flex-end" }}>
           <button type="submit" className="secondary">Check this setup</button>
         </div>
+        </div>
       </form>
 
       {checking && <CheckAndSwitch status={status} setup={chosen} domain={domainIn} port={portIn} />}
@@ -162,17 +169,19 @@ async function CurrentSetup({ status }: { status: NetStatus }) {
   const s = status.setup;
   if (!s) {
     return (
-      <div className="card">
-        <p style={{ margin: 0 }}>Set up by hand (no setup recorded in .env). Choose one below to let {BRAND_NAME} manage it.</p>
+      <div className="card list-card">
+        <div className="list-card-head"><h2>Now</h2></div>
+        <p className="empty">Set up by hand (no setup recorded in .env). Choose one below to let TV Tender manage it.</p>
       </div>
     );
   }
   const https = s.endsWith("/https") && status.domain;
   const cert = https ? await checkCertificate(status.domain) : null;
   return (
-    <div className="card">
-      <p style={{ margin: "0 0 8px" }}><strong>{setupLabel(s)}</strong></p>
+    <div className="card list-card">
+      <div className="list-card-head"><h2>Now</h2></div>
       <div className="table-wrap">
+        <div className="setting-row">{setupLabel(s)}</div>
         <table className="dense about-table">
           <tbody>
             {tvAddresses({ setup: s, domain: status.domain, port: status.port, lan: status.lan, tailscale: status.tailscale }).map((a) => (
@@ -217,7 +226,7 @@ async function CheckAndSwitch({ status, setup, domain, port }: { status: NetStat
   if (setup.endsWith("/https") && domain !== "localhost") {
     const d = await lookupDomain(domain);
     if (!d.ips.length) checks.push({ tone: "warning", text: <>{domain} doesn&apos;t point anywhere yet.{setup === "vps/https" && status.lan ? <> Add an A record: {domain} → <code>{status.lan}</code></> : ""}</> });
-    else if (d.cloudflare) checks.push({ tone: "error", text: <>{domain} points to Cloudflare (orange cloud). Built-in HTTPS needs the record set to &quot;DNS only&quot; (grey cloud).</> });
+    else if (d.cloudflare) checks.push({ tone: "error", text: <>{domain} points to Cloudflare (orange cloud). Built-in HTTPS needs the record set to &quot;DNS only&quot; (gray cloud).</> });
     else if (setup === "vps/https" && status.lan && !d.ips.includes(status.lan)) checks.push({ tone: "warning", text: <>{domain} points to {d.ips.join(", ")}, but this server is {status.lan}. Change its A record (some clouds don&apos;t show the public address on the server: if you&apos;re sure, carry on).</> });
     else checks.push({ tone: "success", text: `${domain} points to ${setup === "vps/https" ? "this server" : d.ips.join(", ")}` });
   }
@@ -231,16 +240,17 @@ async function CheckAndSwitch({ status, setup, domain, port }: { status: NetStat
     todo.push("Restart each TV once and check Tailscale reconnects by itself.");
   }
   if (setup === "vps/tailscale") {
-    todo.push(<>Make Docker start after Tailscale ({BRAND_NAME} listens on the Tailscale address only). On the server: <code>sudo mkdir -p /etc/systemd/system/docker.service.d && printf &apos;[Unit]\nAfter=tailscaled.service\nWants=tailscaled.service\n&apos; | sudo tee /etc/systemd/system/docker.service.d/tailscale.conf && sudo systemctl daemon-reload</code></>);
+    todo.push(<>Make Docker start after Tailscale (TV Tender listens on the Tailscale address only). On the server: <code>sudo mkdir -p /etc/systemd/system/docker.service.d && printf &apos;[Unit]\nAfter=tailscaled.service\nWants=tailscaled.service\n&apos; | sudo tee /etc/systemd/system/docker.service.d/tailscale.conf && sudo systemctl daemon-reload</code></>);
   }
   if (setup.endsWith("/proxy")) {
-    todo.push(<>Point your reverse proxy for {domain} at <code>127.0.0.1:3101</code>, and have it set <code>X-Real-IP</code> to the visitor&apos;s address (sign-in limits use it). Do this before switching: {BRAND_NAME}&apos;s own proxy stops.</>);
+    todo.push(<>Point your reverse proxy for {domain} at <code>127.0.0.1:3101</code>, and have it set <code>X-Real-IP</code> to the visitor&apos;s address (sign-in limits use it). Do this before switching: TV Tender&apos;s own proxy stops.</>);
   }
 
   return (
     <>
-      <h2 id="check">{setupLabel(setup)}</h2>
-      <div className="card">
+      <section className="card list-card" id="check">
+        <div className="list-card-head"><h2>{setupLabel(setup)}</h2></div>
+        <div className="card-body">
         {same ? (
           <MessageBar tone="info" dismissible={false}>That&apos;s the current setup.</MessageBar>
         ) : (
@@ -269,7 +279,7 @@ async function CheckAndSwitch({ status, setup, domain, port }: { status: NetStat
               <input type="hidden" name="domain" value={needsDomain(setup) ? domain : ""} />
               <input type="hidden" name="port" value={needsPort(setup) ? port : ""} />
               <p className="muted" style={{ margin: "0 0 8px", fontSize: 13 }}>
-                {BRAND_NAME} restarts (about a minute). Then you have {KEEP_MINUTES} minutes to press Keep; if you don&apos;t, or the new
+                TV Tender restarts (about a minute). Then you have {KEEP_MINUTES} minutes to press Keep; if you don&apos;t, or the new
                 setup doesn&apos;t start, the current one comes back by itself.
               </p>
               <div className="row-form">
@@ -282,7 +292,8 @@ async function CheckAndSwitch({ status, setup, domain, port }: { status: NetStat
             </form>
           </>
         )}
-      </div>
+        </div>
+      </section>
     </>
   );
 }

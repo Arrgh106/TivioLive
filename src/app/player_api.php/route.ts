@@ -3,11 +3,16 @@ import { db } from "@/lib/db";
 import { guideId, playerChannelName, shortEpg } from "@/lib/epg/serve";
 import { playerLogo } from "@/lib/logos";
 import { recordDownload } from "@/lib/activity";
-import { OUTPUT_SELECT, listedChannels, listedGroups, type OutputChannel } from "@/lib/channel-list";
-import { authenticatePlayer, noStore, playerChannelWhere, publicUrl, visibleChannelWhere, type PlayerContext } from "@/lib/player";
+import { addCategory, categoriesById, type CategoryRef } from "@/lib/with-category";
+import { after, LIST_SELECT, listedChannels, listedGroups, type OutputChannel } from "@/lib/channel-list";
+import { authenticatePlayer, loginProblemResponse, noStore, playerChannelWhere, publicUrl, visibleChannelWhere, type PlayerContext } from "@/lib/player";
+import { savePlaybackReport } from "@/lib/playback";
+import { evaluateAlerts } from "@/lib/alerts";
 import { providerApiJson } from "@/lib/xtream";
 import { channelForTvId, tvIdOverrides } from "@/lib/tv-ids";
 import { streamsInUse } from "@/lib/streams";
+import { sportsJson, sportsTeamsJson } from "@/lib/sports-player";
+import { vodCategoryJson, vodInfoJson, vodListResponse } from "@/lib/vod";
 
 export const dynamic = "force-dynamic";
 
@@ -112,7 +117,8 @@ function liveStreams(ctx: PlayerContext, categoryExtId: string | null) {
     ...(categoryExtId ? { category: { is: { extId: categoryExtId, hidden: false } } } : {}),
   };
   const enc = new TextEncoder();
-  let cursor: string | undefined;
+  let last: { id: string; sortOrder: number } | undefined;
+  let categories: Map<string, CategoryRef> | undefined;
   let index = 0;
   let first = true;
   let done = false;
@@ -123,14 +129,12 @@ function liveStreams(ctx: PlayerContext, categoryExtId: string | null) {
     async pull(controller) {
       if (done) return;
       ids ??= await tvIdOverrides(ctx.login.id, ctx.source.id);
+      categories ??= await categoriesById(ctx.source.id);
       if (first) controller.enqueue(enc.encode("["));
-      const rows = await db.channel.findMany({
-        where,
-        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-        take: PAGE,
-        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-        select: OUTPUT_SELECT,
-      });
+      const rows = addCategory(
+        await db.channel.findMany({ where: after(where, last), orderBy: [{ sortOrder: "asc" }, { id: "asc" }], take: PAGE, select: LIST_SELECT }),
+        categories,
+      );
       const parts: string[] = [];
       for (const c of rows) {
         index++;
@@ -143,7 +147,7 @@ function liveStreams(ctx: PlayerContext, categoryExtId: string | null) {
         controller.close();
         done = true;
       } else {
-        cursor = rows[rows.length - 1].id;
+        last = rows[rows.length - 1];
       }
     },
   });
@@ -191,7 +195,12 @@ async function handle(req: Request) {
   const params = await readParams(req);
   const password = params.get("password");
   const ctx = await authenticatePlayer(req, params.get("username"), password);
-  if (!ctx) return json({ user_info: { auth: 0 } });
+  if (typeof ctx === "string") {
+    // The Xtream API answers a refused login with 200 and auth 0; "try again later" keeps its own status.
+    const { status, headers } = loginProblemResponse(ctx);
+    headers.delete("content-type");
+    return Response.json({ user_info: { auth: 0 } }, { status: ctx === "refused" ? 200 : status, headers });
+  }
 
   switch (params.get("action")) {
     case null:
@@ -205,11 +214,30 @@ async function handle(req: Request) {
     case "get_short_epg":
     case "get_simple_data_table":
       return channelEpg(ctx, params);
+    // Films & series: empty unless the playlist and this TV both have them on (see lib/vod.ts).
+    case "get_vod_categories":
+      return json(await vodCategoryJson(ctx, "FILM"));
+    case "get_series_categories":
+      return json(await vodCategoryJson(ctx, "SERIES"));
+    case "get_vod_streams":
+      return vodListResponse(ctx, "FILM", "get_vod_streams", params.get("category_id"));
+    case "get_series":
+      return vodListResponse(ctx, "SERIES", "get_series", params.get("category_id"));
     case "get_vod_info":
+      return json(await vodInfoJson(ctx, "FILM", params.get("vod_id") ?? ""));
     case "get_series_info":
-      return json({});
+      return json(await vodInfoJson(ctx, "SERIES", params.get("series_id") ?? ""));
+    // TV Tender Player's Sports screen (not part of the Xtream API).
+    case "get_sports":
+      return json(await sportsJson(ctx, params));
+    case "get_sports_teams":
+      return json(await sportsTeamsJson());
+    // TV Tender Player saying a channel won't play, or plays again (not part of the Xtream API).
+    case "report":
+      if (await savePlaybackReport(ctx, params)) void evaluateAlerts().catch((err) => console.error("[alerts]", err instanceof Error ? err.message : err));
+      return json({ ok: true });
     default:
-      // VOD and series aren't offered yet; empty lists keep players happy.
+      // Unknown actions get an empty list, which keeps players happy.
       return json([]);
   }
 }

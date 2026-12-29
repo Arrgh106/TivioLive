@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { requestGuideRefresh } from "@/lib/epg/refresh";
+import { requestFullGuideRefresh, requestGuideRefresh } from "@/lib/epg/refresh";
 import { clampDays, guideSettings, loadGuideSettings, parseIgnoreWords } from "@/lib/guide-settings";
 import { checkForUpdates } from "@/lib/updates";
 
@@ -31,7 +31,9 @@ export async function saveGuideSettings(formData: FormData) {
   if (changed) {
     await audit(admin.userId, "settings.guide", undefined, next);
     const sources = await db.source.findMany({ where: { enabled: true }, select: { id: true } });
-    for (const s of sources) await requestGuideRefresh(s.id);
+    // More or fewer days to keep changes the programmes stored, not just the matching: a full refresh.
+    if (before.guideDays !== next.guideDays) await requestFullGuideRefresh(sources.map((s) => s.id));
+    else for (const s of sources) await requestGuideRefresh(s.id);
   }
   revalidatePath("/admin/settings");
   revalidatePath("/admin/guides");
@@ -57,4 +59,23 @@ export async function saveAutoCheck(formData: FormData) {
   if (autoCheck) await checkForUpdates();
   revalidatePath("/admin", "layout");
   redirect(`/admin/settings?ok=${autoCheck ? "autoOn" : "autoOff"}#updates`);
+}
+
+/** Settings → TV Tender apps → "Use TV Tender apps". Turning it off cancels every unused setup code. */
+export async function saveTvApps(formData: FormData) {
+  const admin = await requireAdmin();
+  const tvApps = formData.get("tvApps") === "on";
+  const before = await db.appSettings.findUnique({ where: { id: 1 }, select: { tvApps: true } });
+  if ((before?.tvApps ?? false) === tvApps) redirect("/admin/settings?ok=appsSame#apps");
+  await db.appSettings.upsert({ where: { id: 1 }, create: { id: 1, tvApps }, update: { tvApps } });
+  if (!tvApps) {
+    await db.playerLogin.updateMany({
+      where: { appCodeHash: { not: null } },
+      data: { appCodeHash: null, appCodeEnc: null, appCodeExpiresAt: null },
+    });
+  }
+  await audit(admin.userId, "settings.apps", undefined, { tvApps });
+  revalidatePath("/admin/settings");
+  revalidatePath("/admin/users");
+  redirect(`/admin/settings?ok=${tvApps ? "appsOn" : "appsOff"}#apps`);
 }
