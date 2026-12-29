@@ -9,6 +9,9 @@
 # encrypted with APP_SECRET (/config/secrets.env): keep a copy of that file separately.
 # Restore: see aio/README.md.
 set -euo pipefail
+# Runs as root: never read startup files from a home the app user can write to.
+export HOME=/root
+unset PSQLRC
 . /usr/local/lib/tvtender-aio/secrets.sh
 read_secrets
 KEEP="${KEEP:-14}"
@@ -16,7 +19,7 @@ AT=195 # minutes after midnight: 3:15
 dir=/config/backups
 
 record() { # tells the app how it went; never fails a backup
-  PGPASSWORD="$APP_DB_PASSWORD" psql -h 127.0.0.1 -U tvtender -d tvtender -q -c "$1" > /dev/null 2>&1 || true
+  PGPASSWORD="$APP_DB_PASSWORD" psql -X -h 127.0.0.1 -U tvtender -d tvtender -q -c "$1" > /dev/null 2>&1 || true
 }
 
 backup() {

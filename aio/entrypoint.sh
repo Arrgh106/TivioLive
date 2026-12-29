@@ -188,8 +188,9 @@ bg_app env -i PATH="$PATH" HOME=/tmp/caddy XDG_DATA_HOME=/tmp/caddy XDG_CONFIG_H
 CADDY_PID=$!
 PIDS+=("$CADDY_PID")
 
-# Nightly database backups (not in PIDS: a failed backup must not stop the container).
-( exec /usr/local/bin/backup --nightly ) &
+# Nightly database backups (not in PIDS: a failed backup must not stop the container). They run as root, so with a
+# clean environment: not the app's HOME (writable by the app user), APP_SECRET or DATABASE_URL.
+( exec env -i PATH="$PATH" HOME=/root LANG=C.UTF-8 TZ="${TZ:-}" KEEP="${KEEP:-14}" /usr/local/bin/backup --nightly ) &
 NIGHTLY_PID=$!
 
 # Whichever of the three ends first, end the rest and leave with an error, so the container restarts.
