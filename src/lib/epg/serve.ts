@@ -9,7 +9,8 @@ import { is247, namedGuide, namedGuideId } from "./named";
 import { eventGuideFix } from "../sports-guide";
 import { channelCountry } from "./match";
 import { feedsForSource } from "./refresh";
-import { BRAND_SLUG } from "@/lib/brand";
+import { LIVE, PREMIERE, PREVIOUSLY_SHOWN } from "./xmltv";
+import { tidyProgramme } from "./tidy";
 
 /**
  * The guide id players get for a channel. Matched id first, then a built event or name guide;
@@ -78,6 +79,8 @@ export async function xmltvResponse(
   init: ResponseInit,
   preferFreeLogos = false,
   scope: Prisma.ChannelWhereInput = visibleChannelWhere(sourceId),
+  /** TV Tender Player asks for titles tidied (episode lines, Live / New marks); see tidy.ts. */
+  tidy = false,
 ) {
   const channels = await db.channel.findMany({
     where: { ...scope, epgMatch: { not: null } },
@@ -138,7 +141,7 @@ export async function xmltvResponse(
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {
       if (step === -1) {
-        let head = `<?xml version="1.0" encoding="UTF-8"?>\n<tv generator-info-name="${BRAND_SLUG}">\n`;
+        let head = '<?xml version="1.0" encoding="UTF-8"?>\n<tv generator-info-name="tv-tender">\n';
         for (const [id, v] of byId) {
           head += `<channel id="${esc(id)}"><display-name>${esc(v.name)}</display-name>`;
           if (v.logo) head += `<icon src="${esc(v.logo)}"/>`;
@@ -180,13 +183,12 @@ export async function xmltvResponse(
       const rows = await db.program.findMany({
         where: { epgSourceId: feedId, epgChannelId: { in: ids } },
         orderBy: [{ epgChannelId: "asc" }, { start: "asc" }],
-        select: { epgChannelId: true, start: true, stop: true, title: true, description: true },
+        select: { epgChannelId: true, start: true, stop: true, title: true, description: true, subTitle: true, category: true, flags: true },
       });
       let out = "";
       for (const p of rows) {
         out += `<programme start="${xmltvTime(p.start)}" stop="${xmltvTime(p.stop)}" channel="${esc(p.epgChannelId)}">`;
-        out += `<title>${esc(p.title)}</title>`;
-        if (p.description) out += `<desc>${esc(p.description)}</desc>`;
+        out += programmeBody(tidy ? { ...p, ...tidyProgramme(p) } : p);
         out += "</programme>\n";
       }
       if (out) controller.enqueue(enc.encode(out));
@@ -196,6 +198,21 @@ export async function xmltvResponse(
   const headers = new Headers(init.headers);
   headers.set("Content-Type", "application/xml; charset=utf-8");
   return new Response(body, { ...init, headers });
+}
+
+/**
+ * A stored programme's elements in XMLTV order: title, episode title, description, genres, then
+ * new / rerun / live (players such as TV Tender Player show these on a programme's details).
+ */
+function programmeBody(p: { title: string; description: string | null; subTitle: string | null; category: string | null; flags: number }): string {
+  let out = `<title>${esc(p.title)}</title>`;
+  if (p.subTitle) out += `<sub-title>${esc(p.subTitle)}</sub-title>`;
+  if (p.description) out += `<desc>${esc(p.description)}</desc>`;
+  for (const c of p.category?.split(" | ") ?? []) if (c) out += `<category>${esc(c)}</category>`;
+  if (p.flags & PREVIOUSLY_SHOWN) out += "<previously-shown/>";
+  if (p.flags & PREMIERE) out += "<new/>";
+  if (p.flags & LIVE) out += "<live/>";
+  return out;
 }
 
 const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64");

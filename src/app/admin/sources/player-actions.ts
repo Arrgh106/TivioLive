@@ -13,7 +13,9 @@ import { db } from "@/lib/db";
 import { requestGuideRefresh } from "@/lib/epg/refresh";
 import { isSyncRunning, startChannelSync } from "@/lib/sync";
 import { generatePlayerPassword, generatePlayerUsername } from "@/lib/player";
+import { makeSetupLink, NO_SETUP_LINK } from "@/lib/setup-link";
 import { userLabel } from "@/lib/users";
+import { CODE_DAYS, newSetupCode, normalizeSetupCode, setupCodeHash, tvAppsOn } from "@/lib/tv-apps";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -47,12 +49,20 @@ export async function createPlayerLogin(formData: FormData) {
       name,
       username: await generatePlayerUsername(userLabel(owner)),
       passwordEnc: encryptSecret(generatePlayerPassword()),
+      // A new player gets films & series when its playlist has them on, so nobody has to find the player's own switch.
+      vodEnabled: source.type === "XTREAM" && source.vodEnabled,
     },
   });
   await audit(admin.userId, "player_login.create", login.id, { sourceId, name });
   if (claimed) {
     revalidatePath("/admin/sources");
     revalidatePath("/admin");
+  }
+  if (str(formData, "back") === "home") {
+    // "Set up your first TV" on Home goes straight on to connecting it.
+    await makeSetupLink(login.id);
+    revalidatePath("/admin");
+    redirect("/admin");
   }
   if (str(formData, "back") === "users") redirect(`/admin/users?ok=${claimed ? "tvClaimed" : "tv"}&tv=${login.id}#user-${owner.id}`);
   redirect(`/admin/sources/${sourceId}/players?ok=login`);
@@ -61,7 +71,7 @@ export async function createPlayerLogin(formData: FormData) {
 export async function revokePlayerLogin(formData: FormData) {
   const admin = await requireAdmin();
   const id = str(formData, "id");
-  const login = await db.playerLogin.update({ where: { id }, data: { revokedAt: new Date() } });
+  const login = await db.playerLogin.update({ where: { id }, data: { revokedAt: new Date(), ...NO_SETUP_LINK } });
   await audit(admin.userId, "player_login.revoke", id);
   revalidatePath(`/admin/sources/${login.sourceId}`);
   revalidatePath("/admin/users");
@@ -257,4 +267,38 @@ export async function setNewCategories(formData: FormData) {
     data: { hideNewCategories: value === "hidden", skipNewCategories: value === "skip" },
   });
   revalidatePath(`/admin/sources/${sourceId}/categories`);
+}
+
+// ---------- TV Tender app setup codes (Settings → TV Tender apps) ----------
+
+/** People → player details → "Create setup code" (or "New code"): replaces any code the player had. */
+export async function createAppCode(formData: FormData) {
+  const admin = await requireAdmin();
+  const id = str(formData, "id");
+  if (!(await tvAppsOn())) redirect("/admin/users?error=appsOff");
+  const code = newSetupCode();
+  const login = await db.playerLogin.update({
+    where: { id, revokedAt: null },
+    data: {
+      appCodeHash: setupCodeHash(normalizeSetupCode(code)!),
+      appCodeEnc: encryptSecret(code),
+      appCodeExpiresAt: new Date(Date.now() + CODE_DAYS * 86_400_000),
+    },
+    select: { id: true, userId: true },
+  });
+  await audit(admin.userId, "player_login.app_code", login.id);
+  redirect(`/admin/users?ok=appCode&tv=${login.id}#user-${login.userId}`);
+}
+
+/** People → player details → "Cancel code". */
+export async function cancelAppCode(formData: FormData) {
+  const admin = await requireAdmin();
+  const id = str(formData, "id");
+  const login = await db.playerLogin.update({
+    where: { id },
+    data: { appCodeHash: null, appCodeEnc: null, appCodeExpiresAt: null },
+    select: { id: true, userId: true },
+  });
+  await audit(admin.userId, "player_login.app_code_cancel", login.id);
+  redirect(`/admin/users?ok=appCodeCancelled&tv=${login.id}#user-${login.userId}`);
 }

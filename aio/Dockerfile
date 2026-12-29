@@ -39,7 +39,6 @@ RUN npm install -g prisma@6.19.3 && npm cache clean --force
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder --chown=node:node /app/node_modules/@prisma ./node_modules/@prisma
 COPY --from=builder --chown=node:node /app/node_modules/bcryptjs ./node_modules/bcryptjs
 COPY --chown=node:node prisma ./prisma
 ARG APP_COMMIT=dev
@@ -50,7 +49,8 @@ COPY --chown=node:node scripts ./scripts
 COPY aio/secrets.sh /usr/local/lib/tvtender-aio/secrets.sh
 COPY aio/entrypoint.sh /usr/local/bin/tvtender-aio
 COPY aio/backup.sh /usr/local/bin/backup
-RUN chmod 755 /usr/local/bin/tvtender-aio /usr/local/bin/backup
+COPY aio/reset-password.sh /usr/local/bin/reset-password
+RUN chmod 755 /usr/local/bin/tvtender-aio /usr/local/bin/backup /usr/local/bin/reset-password
 
 VOLUME /config
 EXPOSE 3100

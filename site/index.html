@@ -3,17 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TV Tender · Self-hosted IPTV manager for the whole family</title>
-<meta name="description" content="TV Tender is a self-hosted manager for the Xtream Codes and M3U subscriptions you already pay for: one admin, a login per TV, a guide that matches, and video that never touches your server.">
-<meta property="og:title" content="TV Tender">
-<meta property="og:description" content="Self-hosted IPTV manager: one admin, a login per TV, a guide that matches. Video never touches your server.">
-<meta property="og:image" content="https://tvtender.app/img/og.png">
+<title>TV Tender · Look after your parents’ IPTV from your own couch</title>
+<meta name="description" content="Set up your family’s IPTV once and look after every TV from one place. Free, open source and self-hosted, for the subscriptions you already pay for.">
+<meta property="og:title" content="Fix Mom’s TV without leaving your couch">
+<meta property="og:description" content="Set up your family’s TV once, then look after it from your own computer. Free and open source.">
+<meta property="og:image" content="https://tvtender.app/img/og.png?v=2">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://tvtender.app/">
 <meta name="theme-color" content="#1f1f1f">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M4.6 14.4 14.2 6.1a2.7 2.7 0 0 1 3.6 0l9.6 8.3V25a3 3 0 0 1-3 3H7.6a3 3 0 0 1-3-3Z%22 fill=%22none%22 stroke=%22%23479ef5%22 stroke-width=%223.4%22 stroke-linejoin=%22round%22/%3E%3Crect x=%229.8%22 y=%2214.3%22 width=%2212.4%22 height=%228.4%22 rx=%221.8%22 fill=%22%23f5a524%22/%3E%3C/svg%3E">
+<link rel="canonical" href="https://tvtender.app/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "TV Tender",
+  "url": "https://tvtender.app/",
+  "description": "Self-hosted manager for the Xtream Codes and M3U subscriptions you already pay for: one admin, a login per TV, a guide that matches, and video that never touches your server.",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Windows, Linux (Docker)",
+  "image": "https://tvtender.app/img/og.png",
+  "license": "https://github.com/tvtender/tvtender/blob/main/LICENSE",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "sameAs": ["https://github.com/tvtender/tvtender"]
+}
+</script>
 <style>
   :root {
     --bg: #1f1f1f; --panel: #292929; --panel-2: #333; --border: #3d3d3d;
@@ -52,42 +69,21 @@
   .chips span { font-size: 13px; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; color: var(--muted); }
   .shot { border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; background: var(--panel); box-shadow: 0 24px 60px rgba(0,0,0,.45); }
   .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
-  .hero .shot { aspect-ratio: 1280 / 660; }
+  
 
   /* sections */
   section { padding: 72px 0; border-top: 1px solid var(--border); }
   h2 { font-size: clamp(26px, 3.5vw, 34px); line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; }
   .sub { color: var(--muted); max-width: 680px; margin: 0 0 40px; }
 
-  .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-  .pillar { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
-  .pillar strong { display: block; font-size: 18px; margin-bottom: 6px; }
-  .pillar p { margin: 0; color: var(--muted); font-size: 15px; }
-  .icon { width: 36px; height: 36px; border-radius: 8px; background: rgba(71,158,245,.12); color: var(--accent); display: grid; place-items: center; margin-bottom: 14px; }
-
-  .features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .features { display: grid; margin-top: 28px; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   .feature { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
   .feature h3 { margin: 0 0 6px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
   .feature h3 svg { color: var(--accent); flex: none; }
   .feature p { margin: 0; color: var(--muted); font-size: 14.5px; }
 
-  .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-  .gallery figure { margin: 0; }
-  .gallery figcaption { color: var(--muted); font-size: 14px; margin-top: 10px; }
-  .gallery figcaption strong { color: var(--text); }
-  .r-people { aspect-ratio: 1280 / 660; } .r-alerts { aspect-ratio: 1280 / 400; }
-  .r-refresh { aspect-ratio: 1280 / 320; } .r-settings { aspect-ratio: 1280 / 700; }
-  .gallery .wide { grid-column: 1 / -1; } .r-playlist { aspect-ratio: 1280 / 700; }
 
-  /* how it works */
-  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 12px; margin-bottom: 24px; }
-  .node { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; text-align: center; }
-  .node.hub { border-color: var(--accent); }
-  .node strong { display: block; }
-  .node span { color: var(--muted); font-size: 13px; }
-  .arrow { color: var(--muted); font-size: 13px; text-align: center; line-height: 1.3; }
-  .arrow b { display: block; color: var(--accent); font-size: 20px; }
-  .video { text-align: center; color: var(--ok); font-size: 14px; border: 1px dashed rgba(84,176,84,.5); border-radius: var(--radius); padding: 10px; }
+  .video { text-align: center; color: var(--ok); font-size: 15px; margin: 0; border: 1px dashed rgba(84,176,84,.5); border-radius: var(--radius); padding: 10px; }
 
   /* where it runs */
   .setups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
@@ -102,25 +98,49 @@
   .checks li.note-item { color: var(--muted); }
   .checks li.note-item svg { color: var(--muted); }
   .more { margin-top: 16px; font-size: 15px; }
+  .sr { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
+  .setup { position: relative; transition: border-color .15s, box-shadow .15s; }
+  .setup:hover { border-color: #555; }
+  .setup .show { margin-top: 14px; font-size: 13.5px; color: var(--accent); cursor: pointer; }
+  .setup .show::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+  .viewer { margin: 8px 0 20px; }
+  .seg { display: inline-flex; gap: 2px; padding: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .seg label { padding: 8px 16px; border-radius: 999px; font-size: 14px; color: var(--muted); cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
+  .seg label:hover { color: var(--text); }
+  .pane { display: none; margin: 14px 0 0; }
+  .pane a.full { display: block; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+  .pane img { display: block; width: 100%; height: auto; }
+  .pane .tap { display: none; }
+  @media (max-width: 560px) {
+    .seg { display: grid; grid-template-columns: 1fr 1fr; border-radius: 16px; width: 100%; }
+    .seg label { text-align: center; border-radius: 12px; padding: 9px 8px; }
+    .pane .tap { display: block; margin-top: 8px; font-size: 13.5px; }
+  }
+  .pane figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; margin-top: 10px; font-size: 14px; color: var(--muted); }
+  #s-home:checked ~ .setups .k-home { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(71,158,245,.18); }
+  #s-home:checked ~ .viewer .seg label[for="s-home"] { background: var(--panel-2); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  #s-home:focus-visible ~ .viewer .seg label[for="s-home"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #s-home:checked ~ .viewer .p-home { display: block; }
+  #s-vps:checked ~ .setups .k-vps { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(71,158,245,.18); }
+  #s-vps:checked ~ .viewer .seg label[for="s-vps"] { background: var(--panel-2); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  #s-vps:focus-visible ~ .viewer .seg label[for="s-vps"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #s-vps:checked ~ .viewer .p-vps { display: block; }
+  #s-open:checked ~ .setups .k-open { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(71,158,245,.18); }
+  #s-open:checked ~ .viewer .seg label[for="s-open"] { background: var(--panel-2); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  #s-open:focus-visible ~ .viewer .seg label[for="s-open"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #s-open:checked ~ .viewer .p-open { display: block; }
+  #s-tailscale:checked ~ .setups .k-tailscale { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(71,158,245,.18); }
+  #s-tailscale:checked ~ .viewer .seg label[for="s-tailscale"] { background: var(--panel-2); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  #s-tailscale:focus-visible ~ .viewer .seg label[for="s-tailscale"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #s-tailscale:checked ~ .viewer .p-tailscale { display: block; }
   /* quick start */
-  .qs { display: grid; grid-template-columns: 1fr 1.4fr; gap: 32px; align-items: start; }
-  .qs > * { min-width: 0; } /* lets the code block scroll instead of widening the page */
-  .qs ul { margin: 0; padding-left: 20px; color: var(--muted); }
-  .qs li { margin-bottom: 8px; }
-  .qs li strong { color: var(--text); }
   pre { margin: 0; background: #141414; border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; overflow-x: auto; font-size: 13.5px; line-height: 1.7; color: #e6e6e6; }
   pre .c { color: #7f8c98; }
   .qs pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .note { color: var(--muted); font-size: 14px; margin-top: 12px; }
-  .term-shot { grid-column: 1 / -1; justify-self: center; display: block; width: 100%; max-width: 900px; height: auto; margin-top: 8px; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: 0 24px 60px rgba(0,0,0,.45); }
 
   /* hosted waitlist */
-  .hosted { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px; }
-  .hosted > * { min-width: 0; }
-  .hosted h2 { margin-bottom: 8px; }
-  .hosted .sub { margin: 0; }
-  .hosted ul { margin: 14px 0 0; padding-left: 20px; color: var(--muted); font-size: 15px; }
-  .hosted li { margin-bottom: 4px; }
+  .hosted { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
   .waitlist { display: grid; gap: 12px; }
   .waitlist label { display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
   .waitlist input, .waitlist select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; width: 100%; }
@@ -150,13 +170,80 @@
   @media (max-width: 860px) {
     .soon .long { display: none; } .soon .short { display: inline; }
     header nav { display: none; }
-    .pillars, .features, .setups, .gallery, .qs, .hosted { grid-template-columns: 1fr; }
-    .hosted { padding: 24px 20px; }
-    .flow { grid-template-columns: 1fr; }
-    .arrow b { transform: rotate(90deg); }
+    .features, .setups { grid-template-columns: 1fr; }
     .hero { padding-top: 48px; }
     section { padding: 56px 0; }
   }
+
+  /* buttons, steps, the TV frame */
+  .ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 48px; }
+  .cta { display: inline-block; padding: 11px 22px; border-radius: 8px; background: var(--brand); color: #fff; font-weight: 600; }
+  .cta:hover { background: #0f6cbd; text-decoration: none; }
+  .cta.ghost { background: none; box-shadow: inset 0 0 0 1px #666; }
+  .cta.ghost:hover { background: var(--panel); }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin: 32px 0; }
+  .three strong { display: block; font-size: 18px; margin: 14px 0 4px; }
+  .three p { margin: 0; color: var(--muted); }
+  .num { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #0b1a29; font-weight: 700; }
+  .duo { display: grid; grid-template-columns: 1.15fr 1fr; gap: 48px; align-items: center; }
+  .duo .sub { margin-bottom: 24px; }
+  .tvframe { border: 9px solid #0b0b0b; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+  .tvframe img { display: block; width: 100%; height: auto; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .two > * { min-width: 0; }
+  .two .setup { padding: 26px; }
+  .two .setup .cta { align-self: flex-start; }
+  .two pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .setup p.fine { margin: 14px 0 0; font-size: 13.5px; }
+  .ways { margin-top: 28px; }
+  .ways > summary { cursor: pointer; color: var(--accent); font-size: 16px; margin-bottom: 20px; }
+  @media (max-width: 860px) { .three, .duo, .two { grid-template-columns: 1fr; } .three { gap: 24px; } .duo { gap: 28px; } }
+
+  /* first screen */
+  .intro { display: grid; grid-template-columns: 1fr 1.12fr; gap: 52px; align-items: center; padding-top: 64px; padding-bottom: 44px; }
+  .intro > * { min-width: 0; }
+  .intro h1 { margin: 0 0 18px; font-size: clamp(34px, 4.4vw, 54px); }
+  .intro .lead { margin: 0 0 26px; }
+  .intro .ctas, .community .ctas { justify-content: flex-start; margin: 0; }
+  .trust { list-style: none; margin: 22px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--muted); font-size: 14px; }
+  .trust li::before { content: "✓"; color: var(--ok); margin-right: 6px; }
+  .scene { position: relative; padding-bottom: 56px; }
+  .toast { position: absolute; right: -10px; bottom: 26px; display: flex; gap: 12px; align-items: center; width: min(330px, 92%); padding: 14px 16px; background: #f4f6f9; color: #14181d; border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.55); font-size: 14px; line-height: 1.35; }
+  .toast .mark { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 9px; background: #1f1f1f; }
+  .toast small { color: #5b6470; }
+  .scene .cap { position: absolute; left: 4px; bottom: 0; margin: 0; color: var(--muted); font-size: 13px; }
+  .shot.admin { margin: 28px 0 24px; }
+  .shot.admin img { height: auto; }
+  .slim { padding: 44px 0; }
+  .community { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px 40px; }
+  .community h2 { margin: 0 0 4px; font-size: 24px; }
+  .community p { margin: 0; color: var(--muted); }
+  details.hosted { display: block; padding: 18px 22px; }
+  details.hosted > summary { cursor: pointer; color: var(--muted); }
+  details.hosted > summary strong { color: var(--text); }
+  details.hosted > summary .link { color: var(--accent); white-space: nowrap; }
+  details.hosted > p { max-width: 640px; color: var(--muted); }
+  details.hosted .waitlist { max-width: 460px; margin: 8px 0 6px; }
+  footer a, header nav a { padding: 4px 0; }
+  @media (max-width: 860px) { .intro { grid-template-columns: 1fr; gap: 30px; padding-top: 34px; padding-bottom: 40px; } .toast { right: 2px; } .shot.admin { display: none; } details.hosted { padding: 16px; } }
+  .phones { display: flex; gap: 20px; justify-content: center; }
+  .phones img { width: min(46%, 220px); height: auto; border: 6px solid #0b0b0b; border-radius: 22px; }
+  .cta.demo { display: inline-flex; align-items: center; gap: 9px; }
+  .cta.demo small { color: var(--muted); font-weight: 400; font-size: 13px; }
+  dialog.film { width: min(1120px, 94vw, calc((94vh - 60px) * 16 / 9)); padding: 0; border: 1px solid var(--border); border-radius: 14px; background: #0b0b0c; color: var(--text); overflow: hidden; box-shadow: 0 30px 90px rgba(0,0,0,.8); }
+  dialog.film::backdrop { background: rgba(0,0,0,.72); }
+  dialog.film video { display: block; width: 100%; aspect-ratio: 16 / 9; }
+  dialog.film .bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 18px; font-size: 14px; }
+  dialog.film small { color: var(--muted); font-size: 13px; }
+  dialog.film button { flex: none; min-height: 40px; padding: 8px 12px; background: none; border: 0; border-radius: 8px; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+  dialog.film button:hover { color: var(--text); background: var(--panel); }
+  footer .legal { margin-top: 16px; font-size: 13px; }
+  .runs { list-style: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px 24px; margin: 0; padding: 6px 0 44px; color: var(--muted); }
+  .runs li { display: flex; align-items: center; gap: 12px; }
+  .runs strong { display: block; color: var(--text); font-size: 15px; line-height: 1.3; }
+  .runs small { font-size: 13px; }
+  .runs svg { color: var(--accent); flex: none; }
+  @media (max-width: 860px) { .runs { display: grid; grid-template-columns: 1fr 1fr; } }
 </style>
 </head>
 <body>
@@ -167,144 +254,128 @@
       <svg width="126" height="26" viewBox="0 0 155 32" aria-hidden="true"><path d="M5 14.6 14.4 6.5a2.4 2.4 0 0 1 3.2 0L27 14.6V24.8a2.9 2.9 0 0 1-2.9 2.9H7.9A2.9 2.9 0 0 1 5 24.8Z" fill="none" stroke="#479ef5" stroke-width="2.75" stroke-linejoin="round"/><rect x="10.5" y="14.6" width="11" height="7.3" rx="1.7" fill="#f5a524"/><path d="M14.3 24.6h3.4" stroke="#f5a524" stroke-width="1.8" stroke-linecap="round"/><path d="M48.70 11.81L43.81 11.81L43.81 9.10L56.88 9.10L56.88 11.81L51.99 11.81L51.99 25.10L48.70 25.10L48.70 11.81ZM67.66 25.10L63.38 25.10L57.77 9.10L61.41 9.10L63.97 16.82Q64.43 18.28 64.90 20.04Q65.38 21.79 65.90 23.88L65.90 23.88L65.19 23.88Q65.71 21.77 66.16 20.03Q66.61 18.28 67.05 16.82L67.05 16.82L69.52 9.10L73.14 9.10L67.66 25.10ZM83.70 11.81L78.81 11.81L78.81 9.10L91.88 9.10L91.88 11.81L86.99 11.81L86.99 25.10L83.70 25.10L83.70 11.81ZM99.04 25.34L99.04 25.34Q97.21 25.34 95.87 24.59Q94.54 23.84 93.83 22.45Q93.11 21.06 93.11 19.16L93.11 19.16Q93.11 17.30 93.82 15.91Q94.53 14.51 95.83 13.73Q97.13 12.94 98.88 12.94L98.88 12.94Q100.06 12.94 101.08 13.32Q102.11 13.69 102.88 14.45Q103.65 15.21 104.09 16.35Q104.52 17.49 104.52 19.03L104.52 19.03L104.52 19.94L94.44 19.94L94.44 17.92L102.94 17.92L101.44 18.45Q101.44 17.52 101.15 16.83Q100.87 16.13 100.31 15.75Q99.74 15.37 98.91 15.37L98.91 15.37Q98.08 15.37 97.49 15.76Q96.91 16.14 96.61 16.80Q96.30 17.47 96.30 18.31L96.30 18.31L96.30 19.74Q96.30 20.78 96.65 21.49Q97.00 22.20 97.63 22.56Q98.26 22.91 99.10 22.91L99.10 22.91Q99.67 22.91 100.13 22.75Q100.59 22.59 100.92 22.27Q101.25 21.96 101.42 21.49L101.42 21.49L104.34 22.04Q104.05 23.03 103.33 23.78Q102.61 24.52 101.53 24.93Q100.45 25.34 99.04 25.34ZM109.51 18.15L109.51 18.15L109.51 25.10L106.28 25.10L106.28 13.09L109.32 13.09L109.38 16.09L109.18 16.09Q109.66 14.59 110.62 13.76Q111.58 12.94 113.11 12.94L113.11 12.94Q114.35 12.94 115.28 13.49Q116.21 14.03 116.72 15.04Q117.23 16.06 117.23 17.47L117.23 17.47L117.23 25.10L114.01 25.10L114.01 18.02Q114.01 16.91 113.43 16.27Q112.86 15.64 111.84 15.64L111.84 15.64Q111.16 15.64 110.63 15.93Q110.10 16.23 109.80 16.79Q109.51 17.35 109.51 18.15ZM123.92 25.31L123.92 25.31Q122.55 25.31 121.44 24.59Q120.32 23.88 119.68 22.50Q119.04 21.12 119.04 19.12L119.04 19.12Q119.04 17.07 119.70 15.69Q120.37 14.32 121.47 13.63Q122.58 12.94 123.91 12.94L123.91 12.94Q124.93 12.94 125.61 13.29Q126.29 13.63 126.71 14.14Q127.12 14.64 127.33 15.11L127.33 15.11L127.44 15.11L127.44 9.10L130.66 9.10L130.66 25.10L127.49 25.10L127.49 23.18L127.33 23.18Q127.11 23.66 126.69 24.15Q126.27 24.64 125.59 24.97Q124.91 25.31 123.92 25.31ZM124.92 22.72L124.92 22.72Q125.74 22.72 126.32 22.27Q126.90 21.82 127.20 21.00Q127.50 20.19 127.50 19.11L127.50 19.11Q127.50 18.01 127.21 17.21Q126.91 16.41 126.33 15.97Q125.75 15.52 124.92 15.52L124.92 15.52Q124.07 15.52 123.50 15.98Q122.92 16.44 122.63 17.25Q122.34 18.06 122.34 19.11L122.34 19.11Q122.34 20.16 122.64 20.98Q122.94 21.79 123.51 22.26Q124.08 22.72 124.92 22.72ZM138.39 25.34L138.39 25.34Q136.56 25.34 135.22 24.59Q133.89 23.84 133.18 22.45Q132.46 21.06 132.46 19.16L132.46 19.16Q132.46 17.30 133.17 15.91Q133.88 14.51 135.18 13.73Q136.48 12.94 138.23 12.94L138.23 12.94Q139.41 12.94 140.43 13.32Q141.46 13.69 142.23 14.45Q143.00 15.21 143.44 16.35Q143.87 17.49 143.87 19.03L143.87 19.03L143.87 19.94L133.79 19.94L133.79 17.92L142.29 17.92L140.79 18.45Q140.79 17.52 140.50 16.83Q140.22 16.13 139.66 15.75Q139.09 15.37 138.26 15.37L138.26 15.37Q137.43 15.37 136.84 15.76Q136.26 16.14 135.96 16.80Q135.65 17.47 135.65 18.31L135.65 18.31L135.65 19.74Q135.65 20.78 136.00 21.49Q136.35 22.20 136.98 22.56Q137.61 22.91 138.45 22.91L138.45 22.91Q139.02 22.91 139.48 22.75Q139.94 22.59 140.27 22.27Q140.60 21.96 140.77 21.49L140.77 21.49L143.69 22.04Q143.40 23.03 142.68 23.78Q141.96 24.52 140.88 24.93Q139.80 25.34 138.39 25.34ZM148.86 25.10L145.63 25.10L145.63 13.09L148.75 13.09L148.75 15.19L148.88 15.19Q149.21 14.07 149.99 13.50Q150.77 12.93 151.78 12.93L151.78 12.93Q152.03 12.93 152.32 12.96Q152.61 12.99 152.82 13.04L152.82 13.04L152.82 15.92Q152.61 15.84 152.20 15.80Q151.79 15.76 151.42 15.76L151.42 15.76Q150.69 15.76 150.10 16.07Q149.51 16.39 149.18 16.95Q148.86 17.52 148.86 18.27L148.86 18.27L148.86 25.10Z" fill="currentColor"/></svg>
     </a>
     <nav aria-label="Sections">
-      <a href="#features">Features</a>
       <a href="#how">How it works</a>
-      <a href="#screens">Screens</a>
+      <a href="/players/">TV apps</a>
       <a href="#install">Install</a>
-      <a href="#start">Quick start</a>
     </nav>
     <span class="spacer"></span>
     <a class="soon" href="https://github.com/tvtender/tvtender">
       <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-      <span class="long">Open source on GitHub</span><span class="short">GitHub</span>
+      <span class="long">Star on GitHub</span><span class="short">GitHub</span>
     </a>
   </div>
 </header>
 
 <main id="top">
-  <div class="hero">
-    <div class="wrap">
-      <span class="eyebrow">Self-hosted · open source</span>
-      <h1>Manage IPTV for your whole family from one small server</h1>
-      <p class="lead">
-        TV Tender lets you run the TV service for your parents, grandparents or anyone else, wherever they live. Add
-        their subscription once, choose what they watch, and fix problems without touching their TV.
-      </p>
-      <div class="chips">
-        <span>Docker Compose</span><span>Postgres</span><span>Xtream Codes &amp; M3U</span><span>XMLTV guide</span><span>Works with popular IPTV players</span>
+  <div class="wrap intro">
+    <div>
+      <h1>Fix Mom’s TV without leaving your couch</h1>
+      <p class="lead">Set up your family’s IPTV once. Then change channels and sort out problems from your own computer, wherever they live.</p>
+      <div class="ctas"><a class="cta" href="#install">Install it free</a><a class="cta ghost demo" href="/img/film.mp4"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.5v17a1 1 0 0 0 1.5.86l14-8.5a1 1 0 0 0 0-1.72l-14-8.5A1 1 0 0 0 6 3.5Z"/></svg>Watch the film <small>1:27</small></a></div>
+      <ul class="trust"><li>Free and open source</li><li>Works with TiviMate and IPTV Smarters</li></ul>
+    </div>
+    <div class="scene">
+      <div class="tvframe"><img src="img/player-guide.webp" alt="A TV showing the TV guide in TV Tender Player" width="1280" height="720"></div>
+      <div class="toast" role="img" aria-label="A phone notification from TV Tender: Mom’s Living room TV can’t play channels">
+        <span class="mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M5 14.6 14.4 6.5a2.4 2.4 0 0 1 3.2 0L27 14.6V24.8a2.9 2.9 0 0 1-2.9 2.9H7.9A2.9 2.9 0 0 1 5 24.8Z" fill="none" stroke="#479ef5" stroke-width="2.75" stroke-linejoin="round"/><rect x="10.5" y="14.6" width="11" height="7.3" rx="1.7" fill="#f5a524"/><path d="M14.3 24.6h3.4" stroke="#f5a524" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+        <span><small>TV Tender · now</small><br><strong>Mom’s Living room TV can’t play channels</strong></span>
       </div>
-      <div class="shot"><img src="img/home.png?v=082" alt="TV Tender admin home: open alerts, people with their players online, and playlists with expiry dates" width="1280" height="900"></div>
+      <p class="cap">Shown: our own TV app, TV Tender Player</p>
     </div>
   </div>
 
-  <section id="features">
-    <div class="wrap">
-      <h2>Everything you need to manage your family's TV&nbsp;service</h2>
-      <p class="sub">Every TV you look after, from one admin page.</p>
-      <div class="features">
-        <div class="feature">
-          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/></svg>People and players</h3>
-          <p>A card per person with their playlists and a login per TV. Switch a TV to another subscription without touching the remote.</p>
-        </div>
-        <div class="feature">
-          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Custom channel lists</h3>
-          <p>Up to 400 hand-picked channels per TV, numbered 1, 2, 3 in your order, with your own folders. Export and import as .m3u.</p>
-        </div>
-        <div class="feature">
-          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h.01M6 17.5h.01"/></svg>Provider DNS failover</h3>
-          <p>Paste a provider's whole DNS list. When one address goes down, TVs move to a working one at their next channel change.</p>
-        </div>
-        <div class="feature">
-          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>A guide that matches</h3>
-          <p>Combines the provider's guide with free XMLTV feeds and matches channels by id, name and call sign. Match the rest in one go and see how many channels have a guide.</p>
-        </div>
-        <div class="feature">
-          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 004 0"/></svg>Alerts before the phone rings</h3>
-          <p>Provider down, subscription expiring, guide running out, a backup address failing, a TV not seen for days, every stream in use.</p>
-        </div>
-        <div class="feature">
-          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg>Category picker</h3>
-          <p>Hide what nobody watches, or skip importing it. A 50,000-channel provider becomes a few hundred, and new categories can stay out by default.</p>
-        </div>
-        <div class="feature">
-          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-8-5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 6-8 11-8 11z"/></svg>Favourites that stay</h3>
-          <p>Favourites on the TV survive a provider renumbering its channels, and even a switch to another provider.</p>
-        </div>
-        <div class="feature">
-          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Player activity</h3>
-          <p>Which TVs are online, the app and device, the last channel started, and connections in use against the provider's limit.</p>
-        </div>
-      </div>
-    </div>
-  </section>
+  <div class="wrap">
+    <ul class="runs" aria-label="What TV Tender runs on">
+      <li><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span><strong>Windows</strong><small>Windows 10 or 11</small></span></li>
+      <li><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg><span><strong>Raspberry Pi</strong><small>Pi 4 or 5</small></span></li>
+      <li><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg><span><strong>Linux</strong><small>Any PC or mini PC</small></span></li>
+      <li><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg><span><strong>Docker</strong><small>One command</small></span></li>
+      <li><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H8a5 5 0 1 1 .9-9.9 6 6 0 0 1 11.3 2.4A3.8 3.8 0 0 1 17.500 19Z"/></svg><span><strong>Rented server</strong><small>1 GB is enough</small></span></li>
+    </ul>
+  </div>
 
   <section id="how">
     <div class="wrap">
       <h2>How it works</h2>
-      <p class="sub">TV Tender looks like an Xtream Codes server to every TV. It hands out the channel list and guide, and redirects each channel to the provider.</p>
-      <div class="flow">
-        <div class="node"><strong>IPTV player</strong><span>TiviMate, Smarters…</span></div>
-        <div class="arrow"><b>⇄</b>login, channels,<br>guide</div>
-        <div class="node hub"><strong>TV Tender</strong><span>your server</span></div>
-        <div class="arrow"><b>⇄</b>sync a few<br>times a day</div>
-        <div class="node"><strong>Your provider</strong><span>Xtream Codes or M3U</span></div>
+      <div class="three">
+        <div><span class="num">1</span><strong>Add their subscription</strong><p>The login from their IPTV provider. TV Tender loads the channels and the guide.</p></div>
+        <div><span class="num">2</span><strong>Pick what they watch</strong><p>Hide the rest. Whatever you change later shows up on their TV by itself.</p></div>
+        <div><span class="num">3</span><strong>Connect the TV</strong><p>Whoever is at the TV scans a code with a phone and follows the steps. No tech support by phone.</p></div>
       </div>
-      <div class="video">Video streams straight from the provider to the TV (a redirect), never through TV Tender.</div>
-      <div class="pillars" style="margin-top:16px">
-        <div class="pillar">
-          <div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>
-          <strong>Bring your own subscription</strong>
-          <p>TV Tender doesn't sell or include any content. It organises the subscriptions you already have.</p>
+      <p class="video">The picture goes straight from the provider to the TV. TV Tender only tells it what to play, so any small computer will do.</p>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>What you get</h2>
+      <div class="shot admin"><img src="img/admin-home.webp?v=2" alt="TV Tender's Home page: which TVs are online, whether every subscription works, guide coverage and open alerts, then each person and playlist" width="1600" height="750" loading="lazy"></div>
+      <div class="features">
+        <div class="feature">
+          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 010 8M22 21c0-3-2-6-5-7"/></svg>Every TV on one page</h3>
+          <p>See which TVs are online and whether everything works. Change a TV’s channels without touching its remote.</p>
         </div>
-        <div class="pillar">
-          <div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 22h8"/></svg></div>
-          <strong>Works with the apps they use</strong>
-          <p>TiviMate, IPTV Smarters, or any app with an Xtream Codes login. Nothing new to learn on the TV.</p>
+        <div class="feature">
+          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg>Only what they watch</h3>
+          <p>Turn thousands of channels into the few dozen that matter, in the order you want. Movies and series too, if you like.</p>
         </div>
-        <div class="pillar">
-          <div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div>
-          <strong>Your server, your data</strong>
-          <p>Provider logins are encrypted in your own Postgres. No accounts with us, no telemetry, no cloud.</p>
+        <div class="feature">
+          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>A TV guide that fits</h3>
+          <p>Channels, logos and what’s on now line up by themselves. Fix the odd one with a click.</p>
+        </div>
+        <div class="feature">
+          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 004 0"/></svg>Know before they call</h3>
+          <p>A subscription running out, a TV that went quiet: get it on your phone. With our TV app, also a channel that won’t play.</p>
+        </div>
+        <div class="feature">
+          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3"/></svg>A backup when an address dies</h3>
+          <p>Got several server addresses (DNS) from the provider? Add them all. When one goes down, the next one takes over, with nothing to change on the TV.</p>
+        </div>
+        <div class="feature">
+          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-8-5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 6-8 11-8 11z"/></svg>Nothing to redo</h3>
+          <p>Switch provider and their favorites stay. Backups are made every night.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="screens">
-    <div class="wrap">
-      <h2>A quiet admin, not a control room</h2>
-      <p class="sub">Plain-language pages that tell you what's wrong and what to do about it.</p>
-      <div class="gallery">
-        <figure class="wide">
-          <div class="shot r-playlist"><img src="img/playlist.png?v=082" alt="A playlist's Categories tab: tabs for overview, players, categories, guide, logos and settings, country groups, and a button to stop importing hidden categories" loading="lazy" width="1280" height="900"></div>
-          <figcaption><strong>Playlists.</strong> Everything about one subscription in tabs: players, categories, guide matches, logos and settings. Here, hidden categories are one click from not being imported at all.</figcaption>
-        </figure>
-        <figure>
-          <div class="shot r-people"><img src="img/people.png?v=082" alt="People page: Mom with 1 of 2 TVs on, her two playlists, and the living room TV on NHL Network" loading="lazy" width="1280" height="900"></div>
-          <figcaption><strong>People.</strong> Who's watching, what's on, and which TV has gone quiet. Logins open with a click.</figcaption>
-        </figure>
-        <figure>
-          <div class="shot r-settings"><img src="img/settings.png?v=082" alt="Settings page: days of guide kept, fallback logos switch and ignore words" loading="lazy" width="1280" height="1871"></div>
-          <figcaption><strong>Settings.</strong> Guide days, fallback logos, and words the matcher should ignore.</figcaption>
-        </figure>
-        <figure>
-          <div class="shot r-alerts"><img src="img/alerts.png?v=082" alt="Alerts page with two open alerts about guide data running out" loading="lazy" width="1280" height="900"></div>
-          <figcaption><strong>Alerts.</strong> Raised once, cleared by themselves when the problem is gone.</figcaption>
-        </figure>
-        <figure>
-          <div class="shot r-refresh"><img src="img/guide-refresh.png?v=082" alt="Guide refresh in progress: download, match and store steps with a progress bar" loading="lazy" width="1280" height="900"></div>
-          <figcaption><strong>Guide refresh.</strong> Every feed downloaded, matched and stored, with progress you can see.</figcaption>
-        </figure>
+  <section id="apps">
+    <div class="wrap duo">
+      <div class="phones"><img src="img/phone-setup.webp?v=2" alt="The setup page on a phone: which app is on the TV?" width="560" height="1032" loading="lazy"><img src="img/phone-steps.webp?v=2" alt="The setup page on a phone: the steps for TiviMate" width="560" height="1032" loading="lazy"></div>
+      <div>
+        <h2>Works with the TV app they know</h2>
+        <p class="sub">TiviMate, IPTV Smarters and any app with an Xtream Codes login. Or use our own simple one for Android TV and Google TV.</p>
+        <a class="cta" href="/players/">Choose a TV app</a>
       </div>
     </div>
   </section>
 
   <section id="install">
     <div class="wrap">
-      <h2>Install it your way</h2>
-      <p class="sub">On a Raspberry Pi at home or a small VPS, for TVs in the same house or in other homes. Pick the setup that fits: the installer asks two questions and checks the rest.</p>
-      <div class="setups">
+      <h2>Install it</h2>
+      <p class="sub">On a computer that stays on. You also need your own IPTV subscription: TV Tender doesn’t include one.</p>
+      <div class="two">
         <div class="setup">
+          <strong>On a Windows PC</strong>
+          <p>Download the installer and run it. For TVs in your own home; the guide shows how to add TVs elsewhere.</p>
+          <a class="cta" href="https://github.com/tvtender/tvtender/releases/latest">Download for Windows</a>
+          <p class="fine">Pick the file ending in <code>-setup.exe</code>. <a href="https://github.com/tvtender/tvtender/blob/main/docs/windows.md">Windows guide</a></p>
+        </div>
+        <div class="setup" id="start">
+          <strong>On a Raspberry Pi, Linux or a rented server</strong>
+          <p>With <a href="https://docs.docker.com/engine/install/">Docker</a> installed, run this. It checks everything and prints the address to open.</p>
+          <pre>curl -fsSL https://github.com/<wbr>tvtender/<wbr>tvtender/<wbr>releases/<wbr>latest/<wbr>download/<wbr>install.sh | sh</pre>
+          <p class="fine">Run it again any time to update. <a href="https://github.com/tvtender/tvtender#install">Full instructions</a></p>
+        </div>
+      </div>
+      <details class="ways">
+        <summary>TVs in other homes? See the ways to connect them</summary>
+        <input class="sr" type="radio" name="setup" id="s-home" checked aria-label="Show the At home diagram">
+      <input class="sr" type="radio" name="setup" id="s-vps" aria-label="Show the On a VPS diagram">
+      <input class="sr" type="radio" name="setup" id="s-open" aria-label="Show the Home server, open diagram">
+      <input class="sr" type="radio" name="setup" id="s-tailscale" aria-label="Show the Tailscale diagram">
+      <div class="setups">
+        <div class="setup k-home">
           <div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-6h6v6"/></svg></div>
           <div class="where">Simplest</div>
           <strong>At home</strong>
@@ -314,8 +385,9 @@
             <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Nothing open to the internet</li>
             <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>A Raspberry Pi is plenty</li>
           </ul>
+          <label class="show" for="s-home">See how it connects ↓</label>
         </div>
-        <div class="setup">
+        <div class="setup k-vps">
           <div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H7a5 5 0 1 1 1.1-9.9A6 6 0 0 1 19.5 11 4 4 0 0 1 17.5 19z"/></svg></div>
           <div class="where">Easiest for family elsewhere</div>
           <strong>On a VPS</strong>
@@ -325,8 +397,9 @@
             <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>No hardware at home</li>
             <li class="note-item"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg>Needs a domain</li>
           </ul>
+          <label class="show" for="s-vps">See how it connects ↓</label>
         </div>
-        <div class="setup">
+        <div class="setup k-open">
           <div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
           <div class="where">No server bill</div>
           <strong>Home server, family elsewhere</strong>
@@ -336,8 +409,9 @@
             <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Dynamic DNS is fine</li>
             <li class="note-item"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg>Opens one port: 443</li>
           </ul>
+          <label class="show" for="s-open">See how it connects ↓</label>
         </div>
-        <div class="setup">
+        <div class="setup k-tailscale">
           <div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
           <div class="where">Most private</div>
           <strong>Private, with Tailscale</strong>
@@ -347,45 +421,41 @@
             <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Encrypted end to end</li>
             <li class="note-item"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg>Tailscale app on each remote TV</li>
           </ul>
+          <label class="show" for="s-tailscale">See how it connects ↓</label>
         </div>
       </div>
-      <div class="video">Video goes straight from the provider to each TV, so a home server on ordinary broadband is enough: its upload speed never matters.</div>
-      <p class="more"><a href="https://github.com/tvtender/tvtender/blob/main/docs/setups.md">Step-by-step guide for each setup →</a></p>
+      <div class="viewer">
+        <div class="seg"><label for="s-home">At home</label><label for="s-vps">On a VPS</label><label for="s-open">Home server, open</label><label for="s-tailscale">Tailscale</label></div>
+        <figure class="pane p-home">
+          <a class="full" href="img/setup-home.webp"><img src="img/setup-home.webp" alt="At home: the server and three TVs on one home network, using the server's local http address. The router forwards no ports; video comes from the provider through the router straight to each TV." loading="lazy" width="1600" height="1210"></a>
+          <a class="tap" href="img/setup-home.webp">Tap to open full size</a>
+          <figcaption><span>Everything stays on your home network. Plain http is fine here because it never leaves the house.</span><a href="https://github.com/tvtender/tvtender/blob/main/docs/setups.md#at-home">Step by step →</a></figcaption>
+        </figure>
+        <figure class="pane p-vps">
+          <a class="full" href="img/setup-vps.webp"><img src="img/setup-vps.webp" alt="On a VPS: TVs in two other homes reach TV Tender over HTTPS, with only port 443 open and a Let's Encrypt certificate. Each channel start is a redirect, and video goes straight from the provider to each TV." loading="lazy" width="1600" height="1200"></a>
+          <a class="tap" href="img/setup-vps.webp">Tap to open full size</a>
+          <figcaption><span>TVs reach the VPS over HTTPS. Only the channel list, guide and a redirect go through it; video goes straight from the provider.</span><a href="https://github.com/tvtender/tvtender/blob/main/docs/setups.md#on-a-vps">Step by step →</a></figcaption>
+        </figure>
+        <figure class="pane p-open">
+          <a class="full" href="img/setup-open.webp"><img src="img/setup-open.webp" alt="Home server open to the internet: the router forwards only port 443 to the server. TVs in two other homes use HTTPS, a TV in the house uses the local address, and video goes straight from the provider to each TV." loading="lazy" width="1600" height="1210"></a>
+          <a class="tap" href="img/setup-open.webp">Tap to open full size</a>
+          <figcaption><span>Your router forwards one port, 443. Remote TVs use HTTPS; TVs in the house use the local address.</span><a href="https://github.com/tvtender/tvtender/blob/main/docs/setups.md#home-server-open-to-the-internet">Step by step →</a></figcaption>
+        </figure>
+        <figure class="pane p-tailscale">
+          <a class="full" href="img/setup-tailscale.webp"><img src="img/setup-tailscale.webp" alt="Home server over Tailscale: no ports forwarded. TVs in two other homes run the Tailscale app and reach the server through the encrypted tunnel, and video goes straight from the provider to each TV." loading="lazy" width="1600" height="1210"></a>
+          <a class="tap" href="img/setup-tailscale.webp">Tap to open full size</a>
+          <figcaption><span>Nothing opened on the router. Remote TVs join your private Tailscale network, encrypted end to end.</span><a href="https://github.com/tvtender/tvtender/blob/main/docs/setups.md#home-server-over-tailscale">Step by step →</a></figcaption>
+        </figure>
+      </div>
+      </details>
     </div>
   </section>
 
-  <section id="start">
-    <div class="wrap qs">
-      <div>
-        <h2>Quick start</h2>
-        <p class="sub" style="margin-bottom:20px">Full instructions are in the <a href="https://github.com/tvtender/tvtender#readme">README</a>.</p>
-        <ul>
-          <li><strong>A small Linux server</strong> with Docker and the Compose plugin. 1 GB of RAM is enough.</li>
-          <li><strong>A domain</strong>, only if TVs in other homes connect over HTTPS. See <a href="#install">install options</a>.</li>
-          <li><strong>Your own subscription</strong> from a provider of your choice.</li>
-        </ul>
-      </div>
-      <div>
-<pre><span class="c"># installs into ~/tvtender (read it first on GitHub if you like)</span>
-curl -fsSL https://github.com/<wbr>tvtender/<wbr>tvtender/<wbr>releases/<wbr>latest/<wbr>download/<wbr>install.sh | sh</pre>
-        <p class="note">It asks where the server and your IPTV players are, checks that setup, generates your secrets, starts TV Tender and prints the address and a one-time setup code. Open the address, enter the code to create your admin account, then add people, playlists and players. Run it again any time to update.</p>
-      </div>
-      <img class="term-shot" src="img/installer.png?v=1" alt="The installer in a terminal: two questions (home network, players only on this home network), a port check, then the address to open with a one-time setup code, the address for each TV and a short to-do list" loading="lazy" width="1090" height="966">
-    </div>
-  </section>
-
-  <section id="hosted">
+  <section id="hosted" class="slim">
     <div class="wrap">
-      <div class="hosted">
-        <div>
-          <h2>Want us to host it for you?</h2>
-          <p class="sub">No server to run: we'd look after TV Tender, backups and updates, and you'd manage your family's TVs from the same admin. It isn't available yet. Join the waitlist and we'll email you if it launches.</p>
-          <ul>
-            <li>Same app, your own private instance</li>
-            <li>Bring your own subscription, as always</li>
-            <li>The self-hosted version stays free and open source</li>
-          </ul>
-        </div>
+      <details class="hosted">
+        <summary><strong>Rather not run it yourself?</strong> We’re thinking about hosting it for you. <span class="link">Join the waitlist</span></summary>
+        <p>We’d look after TV Tender, its backups and updates; you’d bring your own subscription, as always. It isn’t available yet, and the version you run yourself stays free.</p>
         <form class="waitlist" method="post" action="/api/waitlist">
           <label><span>Email</span>
             <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
@@ -403,7 +473,14 @@ curl -fsSL https://github.com/<wbr>tvtender/<wbr>tvtender/<wbr>releases/<wbr>lat
           <p class="done" role="status" hidden></p>
           <p class="fine">We'll only use your email to tell you about hosted TV Tender. No newsletter, never shared. Ask any time and we'll delete it.</p>
         </form>
-      </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="slim">
+    <div class="wrap community">
+      <div><h2>Questions? Ideas?</h2><p>Ask on Reddit, or tell us what’s missing. A star on GitHub helps others find TV Tender.</p></div>
+      <div class="ctas"><a class="cta" href="https://www.reddit.com/r/tvtender/">Join r/tvtender</a><a class="cta ghost" href="https://github.com/tvtender/tvtender">Star on GitHub</a></div>
     </div>
   </section>
 
@@ -411,7 +488,7 @@ curl -fsSL https://github.com/<wbr>tvtender/<wbr>tvtender/<wbr>releases/<wbr>lat
     <div class="wrap">
       <div class="disclaimer">
         <strong>TV Tender does not host, provide, sell or link to any IPTV service, channels, streams or content.</strong>
-        <p>It's management software only: it organises subscriptions you already have from a provider of your choice. It has no affiliation with any provider and includes no playlists, server addresses or logins. You're responsible for making sure your subscriptions, and how you use them, are legal where you live and allowed by your provider's terms.</p>
+        <p>It's management software only: it organizes subscriptions you already have from a provider of your choice. It has no affiliation with any provider and includes no playlists, server addresses or logins. You're responsible for making sure your subscriptions, and how you use them, are legal where you live and allowed by your provider's terms.</p>
       </div>
     </div>
   </section>
@@ -422,12 +499,17 @@ curl -fsSL https://github.com/<wbr>tvtender/<wbr>tvtender/<wbr>releases/<wbr>lat
     <span>© 2026 TV Tender</span>
     <span>Self-hosted IPTV management</span>
     <span class="spacer"></span>
-    <span><a href="https://github.com/tvtender/tvtender">GitHub</a> · <a href="https://github.com/tvtender/tvtender/blob/main/LICENSE">AGPL-3.0</a></span>
+    <span><a href="https://www.reddit.com/r/tvtender/">Reddit</a> · <a href="https://github.com/tvtender/tvtender">GitHub</a> · <a href="https://github.com/tvtender/tvtender/blob/main/LICENSE">AGPL-3.0</a></span>
     <a class="coffee" href="https://buymeacoffee.com/incomplete_index" rel="noopener" title="Support TV Tender on Buy Me a Coffee"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z" fill="#ffdd00"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17" fill="none" stroke="#ffdd00" stroke-width="2"/><path d="M8 2.5c-.8 1 .8 2 0 3M12 2.5c-.8 1 .8 2 0 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Buy me a coffee</a>
   </div>
+  <div class="wrap legal">Raspberry Pi is a trademark of Raspberry Pi Ltd.</div>
 </footer>
 
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<script src="/waitlist.js?v=3" defer></script>
+<dialog class="film" aria-label="TV Tender film">
+  <div class="bar"><small>Music: <a href="https://freemusicarchive.org/music/Broke_For_Free/Directionless_EP/">Night Owl</a> by Broke For Free, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, shortened, with sound effects added</small><button type="button">Close ✕</button></div>
+  <video controls playsinline preload="none"></video>
+</dialog>
+
+<script src="/waitlist.js?v=6" defer></script>
 </body>
 </html>

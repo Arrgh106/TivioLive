@@ -11,6 +11,7 @@ import {
   type ListItem,
   type PickChannel,
 } from "@/app/admin/players/[id]/channels/actions";
+import { ChannelLogo } from "./ChannelLogo";
 import { MessageBar } from "./MessageBar";
 
 type Category = { id: string; name: string; hidden: boolean; count: number };
@@ -19,18 +20,6 @@ type Note = { tone: "success" | "warning" | "error" | "info"; text: string } | n
 const newKey = () => Math.random().toString(36).slice(2, 10);
 const snapshot = (custom: boolean, items: ListItem[]) =>
   JSON.stringify([custom, items.map((i) => (i.kind === "group" ? ["g", i.name] : ["c", i.channelId, i.name]))]);
-
-function Logo({ src }: { src: string | null }) {
-  const [broken, setBroken] = useState(false);
-  return (
-    <span className="cl-logo" aria-hidden="true">
-      {src && !broken && (
-        // eslint-disable-next-line @next/next/no-img-element -- hotlinked logo, by design
-        <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
-      )}
-    </span>
-  );
-}
 
 export function ChannelListEditor({
   loginId,
@@ -445,7 +434,7 @@ export function ChannelListEditor({
                 const on = !!r.channelId && listed.has(r.channelId);
                 return (
                   <li key={r.channelId} className={on ? "on" : undefined}>
-                    <Logo src={r.logo} />
+                    <ChannelLogo src={r.logo} />
                     <span className="cl-name">
                       {r.name}
                       <span className="sub">
@@ -487,7 +476,7 @@ export function ChannelListEditor({
                   On this player <span className={`count-pill${room <= 0 ? " full" : ""}`}>{count} / {max}</span>
                 </h2>
                 <span className="spacer" />
-                <span className="cl-save-state">{dirty ? "Unsaved changes" : "All changes saved"}</span>
+                <span className="cl-save-state">{dirty ? "Unsaved" : "All saved"}</span>
                 {saveButtons}
               </div>
               <div className="cl-meter" aria-hidden="true">
@@ -725,7 +714,7 @@ export function ChannelListEditor({
                                 {num}
                               </button>
                             )}
-                            <Logo src={it.logo} />
+                            <ChannelLogo src={it.logo} />
                             <span className="cl-name">
                               {it.name}
                               <span className="sub">
@@ -736,10 +725,10 @@ export function ChannelListEditor({
                           </>
                         )}
                         <span className="cl-row-actions">
-                          <button type="button" className="icon-btn" disabled={upOff} onClick={() => (move(it.key, -1), flash(it.key))} aria-label={`Move ${label} up`}>
+                          <button type="button" className="icon-btn cl-step" disabled={upOff} onClick={() => (move(it.key, -1), flash(it.key))} aria-label={`Move ${label} up`}>
                             <ArrowUp size={16} aria-hidden="true" />
                           </button>
-                          <button type="button" className="icon-btn" disabled={downOff} onClick={() => (move(it.key, 1), flash(it.key))} aria-label={`Move ${label} down`}>
+                          <button type="button" className="icon-btn cl-step" disabled={downOff} onClick={() => (move(it.key, 1), flash(it.key))} aria-label={`Move ${label} down`}>
                             <ArrowDown size={16} aria-hidden="true" />
                           </button>
                           <button
@@ -765,6 +754,13 @@ export function ChannelListEditor({
                         </span>
                         {menuFor === it.key && (
                           <div className="cl-menu" role="menu">
+                            {/* Phones hide the ↑ ↓ buttons to leave room for the name; these take their place. */}
+                            <button type="button" role="menuitem" className="menu-item cl-step-item" disabled={upOff} onClick={() => menuMove(it.key, (l) => step(l, it.key, -1))}>
+                              Move up
+                            </button>
+                            <button type="button" role="menuitem" className="menu-item cl-step-item" disabled={downOff} onClick={() => menuMove(it.key, (l) => step(l, it.key, 1))}>
+                              Move down
+                            </button>
                             <button type="button" role="menuitem" className="menu-item" disabled={upOff} onClick={() => menuMove(it.key, (l) => toEnd(l, it.key, "top"))}>
                               Move to top
                             </button>

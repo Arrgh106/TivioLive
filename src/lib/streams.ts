@@ -5,8 +5,8 @@
 // viewers) and the STREAMS_FULL alert opens. Starts that come while a check is waiting share it.
 import { alertSettings, evaluateAlerts } from "./alerts";
 import { db } from "./db";
-import { getAccountInfo } from "./xtream";
-import { BRAND_NAME } from "@/lib/brand";
+import { redactLogin } from "./redact";
+import { getAccountInfo, safeProviderError } from "./xtream";
 
 const DELAY_MS = Number(process.env.STREAMS_CHECK_DELAY_MS) || 20_000;
 /** TVs that started a channel this recently are listed as likely viewers. */
@@ -26,7 +26,7 @@ export function checkStreamsAfterPlay(sourceId: string, loginId: string) {
   setTimeout(() => {
     const who = waiting.get(sourceId) ?? new Set<string>();
     waiting.delete(sourceId);
-    void check(sourceId, who).catch((err) => console.error("[streams]", err instanceof Error ? err.message : err));
+    void check(sourceId, who).catch((err) => console.error("[streams]", redactLogin(err instanceof Error ? err.message : String(err))));
   }, DELAY_MS).unref();
 }
 
@@ -37,7 +37,15 @@ async function check(sourceId: string, starters: Set<string>) {
     select: { id: true, type: true, enabled: true, username: true, passwordEnc: true, urls: true, maxConnections: true },
   });
   if (!source || source.type !== "XTREAM" || !source.enabled) return;
-  const { result: info } = await getAccountInfo(source);
+  // A failed account check is logged without the login or the server address.
+  const info = await getAccountInfo(source).then(
+    ({ result }) => result,
+    (err) => {
+      console.error("[streams]", safeProviderError(err, source));
+      return null;
+    },
+  );
+  if (!info) return;
   const now = new Date();
   const limit = info.maxConnections ?? source.maxConnections;
   const active = info.activeConnections;
@@ -54,7 +62,7 @@ async function check(sourceId: string, starters: Set<string>) {
     const others = recent.filter((l) => !starters.has(l.id)).map((l) => `${label(l)} (${l.lastChannel ?? "a channel"}, ${ago(l.lastPlayAt!, now)})`);
     detail =
       `${started.length ? started.join(" and ") : "A player"} started a channel while ${active} of ${limit} streams were in use` +
-      (others.length ? `. Other recent starts: ${others.join("; ")}.` : `. No other player here started a channel recently: something outside ${BRAND_NAME} may be using the login.`);
+      (others.length ? `. Other recent starts: ${others.join("; ")}.` : ". No other player here started a channel recently: something outside TV Tender may be using the login.");
   }
   await db.source.update({
     where: { id: sourceId },

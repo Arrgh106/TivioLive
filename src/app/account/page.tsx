@@ -6,6 +6,8 @@ import { RenameSourceForm } from "@/components/RenameSourceForm";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 
+export const metadata = { title: "Players" };
+
 const MESSAGES: Record<string, { text: string; error?: boolean }> = {
   renamed: { text: "Subscription renamed." },
   name: { text: "Enter a name.", error: true },
@@ -32,8 +34,9 @@ export default async function AccountPage({
   });
 
   return (
-    <TopBar isAdmin={session.user.role === "ADMIN"} email={session.user.email ?? session.user.name ?? ""}>
-      <div style={{ maxWidth: 820 }}>
+    <>
+      <TopBar isAdmin={session.user.role === "ADMIN"} />
+      <main className="container" style={{ maxWidth: 820 }}>
         <h1>Watch on your TV</h1>
         {msg && <MessageBar tone={msg.error ? "error" : "success"}>{msg.text}</MessageBar>}
         <p className="muted" style={{ marginTop: 0 }}>
@@ -80,7 +83,7 @@ export default async function AccountPage({
           Keep these private: anyone with them can use your subscription. If a device is lost, ask your admin to revoke
           its login.
         </p>
-      </div>
-    </TopBar>
+      </main>
+    </>
   );
 }

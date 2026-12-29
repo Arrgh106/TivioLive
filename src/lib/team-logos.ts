@@ -178,8 +178,9 @@ export function matchTeamLogo(c: { name: string; category: string | null }): str
   return hits.length === 1 ? `${BASE}/${league.toLowerCase()}/500-dark/${hits[0].code}.png` : null;
 }
 
-export type ProTeamLeague = "NFL" | "NHL" | "MLB";
-export type TeamOption = { id: string; name: string; logo: string };
+export type ProTeamLeague = "NFL" | "NBA" | "NHL" | "MLB";
+export const PRO_TEAM_LEAGUES: ProTeamLeague[] = ["NFL", "NBA", "NHL", "MLB"];
+export type TeamOption = { id: string; name: string; logo: string; /** Nickname on its own, "Red Wings". */ short: string };
 const titleCase = (s: string) => s.replace(/(^|\s)([a-z])/g, (_, a, b) => a + b.toUpperCase());
 // Full names where the table has no city (it shares one) or keeps an older one for matching.
 const FULL_NAME: Record<string, string> = {
@@ -198,6 +199,9 @@ const FULL_NAME: Record<string, string> = {
   "Mets": "New York Mets",
   "Yankees": "New York Yankees",
   "St Louis Cardinals": "St. Louis Cardinals",
+  "Clippers": "LA Clippers",
+  "Lakers": "Los Angeles Lakers",
+  "Knicks": "New York Knicks",
 };
 
 /** Teams of a league for the favourite-team picker: id "NFL|tb", name "Tampa Bay Buccaneers". */
@@ -205,7 +209,8 @@ export function teamOptions(league: ProTeamLeague): TeamOption[] {
   return TEAMS[league]
     .map((t) => {
       const name = titleCase(`${t.city[0] ?? ""} ${t.nick[0]}`.trim());
-      return { id: `${league}|${t.code}`, name: FULL_NAME[name] ?? name, logo: `${BASE}/${league.toLowerCase()}/500-dark/${t.code}.png` };
+      const short = titleCase(t.nick[0]);
+      return { id: `${league}|${t.code}`, name: FULL_NAME[name] ?? name, short, logo: `${BASE}/${league.toLowerCase()}/500-dark/${t.code}.png` };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 }

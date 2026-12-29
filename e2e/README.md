@@ -11,14 +11,13 @@ npm test         # builds the app, runs every check, cleans up
 ```
 
 It prints ✔/✘ per step and exits non-zero if any step fails or a page logs an error.
-Screenshots of the main pages land in `e2e/shots/<mode>-<theme>/` (e.g. `shots/phone-dark/`; `system` when
-`E2E_THEME` is unset).
+Screenshots of the main pages land in `e2e/shots/`.
 
 What it covers (`checks.mjs`): sign-in, Home and its getting-started checklist, adding Xtream / get.php /
 plain M3U playlists (unassigned), a wrong provider password, categories, guide matches, logos, EPG, the
 playlist tester, People (add a person, give playlists from the pool, add players, switch a player's
 playlist, idle alerts, unassign rules), the TV-app endpoints (`player_api.php`, `get.php`, `xmltv.php`,
-`/live/...` redirect), alerts settings, How to, a person who signs in (their pages, no admin access,
+`/live/...` redirect), TV Tender apps (setup codes, the switch in Settings), alerts settings, How to, a person who signs in (their pages, no admin access,
 removing their login), deleting a person, sign-out.
 
 Options (environment variables):
@@ -28,6 +27,3 @@ Options (environment variables):
 | `E2E_SKIP_BUILD` | unset | `1` reuses the existing `.next/standalone` build |
 | `E2E_BROWSER` | `chrome` | `msedge`, or `chromium` (run `npx playwright install chromium` first) |
 | `E2E_APP_PORT` / `E2E_PG_PORT` / `E2E_PROVIDER_PORT` | 3199 / 54329 / 54400 | change if they clash |
-| `E2E_THEME` | unset | `light` or `dark`: stored as the theme choice before every page load (otherwise the browser's colour scheme applies) |
-| `E2E_PHONE` | unset | `1`: 390×844 touch screen; every screenshot also checks for sideways scrolling |
-| `E2E_TABLET` | unset | `1`: 820×1180 touch screen (drawer instead of sidebar), same sideways-scrolling check |

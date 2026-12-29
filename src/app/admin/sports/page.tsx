@@ -9,13 +9,14 @@ import { db } from "@/lib/db";
 import { SPORTS_HOURS, loadGames, type Game } from "@/lib/sports";
 import { sportsSettings } from "@/lib/sports-guide";
 import { LEAGUES, LEAGUE_NAME, PRO } from "@/lib/sports-schedule";
-import { teamId, teamOptions, type ProTeamLeague } from "@/lib/team-logos";
+import { PRO_TEAM_LEAGUES, teamId, teamOptions, type ProTeamLeague } from "@/lib/team-logos";
 import { saveSportsSettings } from "./actions";
+
+export const metadata = { title: "Sports" };
 
 export const dynamic = "force-dynamic";
 
 const SHOWN_CHANNELS = 3;
-const PRO_LEAGUES: ProTeamLeague[] = ["NFL", "NHL", "MLB"];
 
 function Channels({ game }: { game: Game }) {
   if (!game.channels.length) return <span className="sub">Not found on this playlist&apos;s channels</span>;
@@ -131,7 +132,7 @@ export default async function SportsPage({ searchParams }: { searchParams: Promi
           {(games.length - live).toLocaleString()} in the next {SPORTS_HOURS} hours
         </span>
         {sources.length > 1 && source && (
-          <form method="get" style={{ marginLeft: "auto" }}>
+          <form method="get" style={{ marginLeft: "auto", minWidth: 0, maxWidth: "100%" }}>
             <AutoSubmitSelect
               name="source"
               value={source.id}
@@ -141,7 +142,7 @@ export default async function SportsPage({ searchParams }: { searchParams: Promi
           </form>
         )}
       </div>
-      <p className="hint">
+      <p className="hint" style={{ marginBottom: 12 }}>
         Games from ESPN&apos;s schedule, with the channels on {source ? <strong>{source.name}</strong> : "this playlist"} that show them
         (from the TV guide and event channel names). College games are listed only when a channel shows them. Times are in your
         time zone.
@@ -156,7 +157,7 @@ export default async function SportsPage({ searchParams }: { searchParams: Promi
           Settings
           <span className="meta">
             {" "}
-            · Event guide {settings.eventGuide ? "on" : "off"} · {fav.size} favourite team{fav.size === 1 ? "" : "s"}
+            · Event guide {settings.eventGuide ? "on" : "off"} · {fav.size} favorite team{fav.size === 1 ? "" : "s"}
           </span>
         </summary>
         <form action={saveSportsSettings}>
@@ -173,9 +174,9 @@ export default async function SportsPage({ searchParams }: { searchParams: Promi
               </span>
             </label>
           </div>
-          <h3>Favourite teams</h3>
-          <p className="hint">Their games are listed first on this page. Nothing changes on the TVs.</p>
-          {PRO_LEAGUES.map((league) => {
+          <h3>Favorite teams</h3>
+          <p className="hint">Their games are listed first on this page, and TV Tender Player shows them as team cards on its Sports screen.</p>
+          {PRO_TEAM_LEAGUES.map((league) => {
             const teams = teamOptions(league);
             const picked = teams.filter((t) => fav.has(t.id)).length;
             return (
@@ -206,7 +207,7 @@ export default async function SportsPage({ searchParams }: { searchParams: Promi
       {!source && <p className="empty">Add a playlist first.</p>}
       {source && games.length === 0 && (
         <div className="card">
-          <p className="empty">No MLB, NFL, NHL, college or NASCAR games in the next {SPORTS_HOURS} hours.</p>
+          <p className="empty">No NFL, NBA, NHL, MLB, college, F1 or NASCAR games in the next {SPORTS_HOURS} hours.</p>
         </div>
       )}
 

@@ -2,6 +2,109 @@
 
 What changed in each release. Updating: run the installer again (see the README).
 
+## 1.0.0 (2026-12-24)
+
+The first full release: a new look for the admin pages, on top of everything from the 0.9 versions. Updating works as before: run the installer again, or use the new setup file on Windows. Nothing you've set up changes.
+
+- **A new look for the admin pages.** The menu is on the left, with the number of open alerts beside Alerts; on a phone or in a narrow window it opens with a button. New colors, cards and buttons, and the Inter font, served by TV Tender itself. The EPG page is now called Guide (#68).
+- **Home and People.** Home starts with four numbers: TVs online, playlists working, channels with a guide and open alerts. On People every TV has its own tile with its playlist, channels, setup link and login (#69).
+- **Playlists.** A playlist's page starts with five numbers: visible channels, guide, streams in use, expiry and owner. Its lists have taller rows with logos on the Guide tab, players show as the same tiles as on People, and setting a guide id or your own logo is in a menu. Playlists can be searched by name or person, and Categories lists them right away (#71).
+- **Guide, Alerts, Settings and the rest.** Guide starts with four numbers and shows each playlist's coverage as a bar. Alerts has a button to where each problem is fixed, and lists what was fixed in the last 7 days. Settings shows one section at a time. How to has numbered steps and a search. Sign in, the first-time setup, Network and the link tester match the rest (#72).
+- How to has the steps for TV Tender Player when TV Tender apps is on (#73).
+- Changing a TV's playlist now says so when every favorite carried over (#75).
+- **Fixed:** an alert about a TV that can't play could come up to 15 minutes late, when the report arrived while alerts were already being checked (#70).
+
+## 0.9.15 (2026-12-22)
+
+- **Lighter on the server.** A guide refresh and a channel sync now write only what changed instead of everything: the database stays about a third of the size, small servers have more memory free, and refreshes finish sooner. TVs get their channel list about a third faster, and the Guide and Logos pages open in about half the time. The first start after this update tidies up the database once, which takes a few seconds (#67).
+- The download is about 117 MB smaller once unpacked (#67).
+- Match guides now leaves out channels in hidden categories (#67).
+- On a phone: the selected tab is always in view, People and Sports no longer scroll sideways with long playlist names, alert settings read as sentences, and links are easier to tap (#67).
+- A guide feed's address no longer shows the user name and password in it (#67).
+- Browser tabs say which page they are (Home, People, or the playlist's name). Settings → Phone notifications has its own link at the top. Red text is easier to read, and a long playlist name no longer breaks up the rows on People (#67).
+
+## 0.9.14 (2026-12-22)
+
+- **Hide a single channel.** On a playlist's Guide page, open a channel's ⋯ menu and choose Hide channel: the playlist's TVs stop getting it, and syncs keep it hidden. Undo it right there, or later on the new Hidden tab. A TV with its own channel list keeps the channels on its list (#66).
+- Categories and Movies & series: the lines between rows run straight across again (#66).
+
+## 0.9.13 (2026-12-22)
+
+- The admin pages show when they're busy. Hiding or showing a category changes the row at once and the button spins until it's saved, "fine-tune", filters and tabs show the loading bar, and buttons that gave no sign they were working now do (#65).
+
+## 0.9.12 (2026-12-22)
+
+- TV Tender and TV Tender Player tell each other when one is too old for the other. On People, a TV with an old app shows "app update" and its details say what to do; the app (from 0.3.1 on) says it under Settings → About, with the update button (#61).
+- TV Tender Player installs with a short code: open the app Downloader on the TV and enter 6976989. The setup page for a TV says so too (#61).
+- The website and README are simpler, with a page for choosing a TV app (#61).
+
+## 0.9.11 (2026-12-21)
+
+- **Alerts on your phone.** Settings → Phone notifications sends new alerts through the free app ntfy, no account needed: turn it on, enter your private topic in the app, send a test. Messages name nobody unless you ask for names and details, because ntfy.sh keeps them for 12 hours; with details, tapping one opens TV Tender. It can also tell you when something is fixed, and use your own ntfy server. Off until you turn it on (#60).
+- **Know when a channel won't play.** TV Tender Player (0.3.0 and later) tells the server when a channel fails and when it's back. A TV's details on People list its playback problems, and there's an alert when a TV can't play (3 channels fail within 20 minutes, or one for 10) or when a channel fails on several TVs. Other players can't report this (#60).
+
+## 0.9.10 (2026-12-21)
+
+- An alert when there's been no working backup for 3 days (Settings → Alerts: another number, or off if you back up another way), and Settings → About shows when the last one ran. Backups made by the backup container, the installer, `backup.sh` and the Windows version all count. If you installed before 0.9.8 and haven't run the installer since, this is the reminder: running it turns on nightly backups (#59).
+
+## 0.9.9 (2026-12-21)
+
+- **Set up your first TV:** Home now walks a new admin through it, one step at a time: playlist, channels, guide, person, TV, connect. Steps tick themselves off, a person and a TV can be added right there, and the card goes away once the first TV has connected (or with "Hide this"). It doesn't show on servers where a TV already connects (#58).
+- **Setup link for a TV:** a page for the phone of whoever is at the TV, opened from a link or QR code, without signing in. They pick the TV's app (TiviMate, IPTV Smarters, TV Tender Player or another) and get the steps with everything to type in. On People, open a player's details and click Create setup link. The link is as good as that TV's login: it stops working when the TV connects, after 7 days, or when you cancel it (#9, #58).
+- If you use your own Caddy with an access log, take the new `log` filter from `install/Caddyfile.example`: it keeps the keys of setup links out of the log.
+
+## 0.9.8 (2026-12-21)
+
+- Nightly backups are automatic with Docker too, as they already were on Windows: a small backup container saves the database in `~/tvtender/backups` every night after 3:15 and keeps the newest 14. Run the installer again to get it. If you had added `backup.sh` to your crontab, you can take that line out (#57).
+- The installer makes a backup before every update, and stops without changing anything if that fails. On Windows, TV Tender makes one before an update that changes the database (#57).
+- Forgot your password? There's now a command on the server that gives an account a new one (README, docs/windows.md) (#57).
+- Security (Windows): sign-in limits can no longer be avoided by sending a made-up address with each try (#57).
+- Expired sign-ins, sync history older than 30 days and activity records older than a year are now cleaned up (#57).
+
+## 0.9.7 (2026-12-21)
+
+- A provider that suddenly lists far fewer channels (less than half) no longer wipes your work on them. The channels you have are kept, with their names, numbers, guide fixes and hidden categories; the playlist's page and Alerts say what happened, and TV Tender checks again every hour. If the change is real, choose "Use the new list" on the playlist, or leave it: after 3 days it's used by itself (#56).
+- One TV with an old or wrong password no longer shuts out the other TVs in the same home: failed logins are counted per login, with a higher limit for the whole address (#56).
+- While a playlist or person is paused, or after too many failed logins, TVs are told to try again later instead of that their login is wrong. TV Tender Player used to forget its login then and ask for a new setup code; this also protects TVs with the current version (#56).
+- Fixed: a database hiccup at the start of a channel sync could stop that playlist from syncing until a restart (#56).
+
+## 0.9.6 (2026-12-18)
+
+- TV Tender Player can keep its own favorite teams: picked on the TV (Settings → Sports, or by holding OK on a team card), they replace the household's on that TV's Sports screen. A TV with none of its own still uses the ones set on Admin → Sports (#55).
+
+## 0.9.5 (2026-12-18)
+
+- Sports team cards in TV Tender Player show the team's place in its division again ("8th in Atlantic"), now read from ESPN's standings, and hockey records include overtime losses ("12-17-5") (#54).
+
+## 0.9.4 (2026-12-18)
+
+- Sports for TV Tender Player: TV Tender now gives the TV app live and upcoming games with live scores, the game situation (football down and distance, baseball count and bases), top players and college rankings, each with the TV's own channels that show it, plus a card per favorite team (record, last result, next game). NBA and Formula 1 join the schedule, and NBA teams can be picked as favorites on Admin → Sports. Scores refresh every 30 seconds while a game is on (#53).
+
+## 0.9.3 (2026-12-18)
+
+- TV Tender Player gets tidier guide titles. Many providers put the episode in the title ("Show - Episode") and mark live or new programs with small letters ("ᴸᶦᵛᵉ", "ᴺᵉʷ") or a "Live:" prefix. For TV Tender Player, TV Tender now splits the episode into its own line and turns those marks into Live / New tags. Other players get the guide exactly as before (#52).
+
+## 0.9.2 (2026-12-17)
+
+- The guide sent to players now includes each program's episode title, genres and new / rerun / live marks, which TV Tender already stored but left out. TV Tender Player shows them on a program's details; other players use what they support (#51).
+- Phone layout: no page scrolls sideways any more. Channel rows in a channel list have more room (on phones, Move up / Move down are in the ⋯ menu), and bare numbers are labeled ("12 channels") (#50).
+
+## 0.9.1 (2026-12-17)
+
+- Showing or hiding categories or channels no longer starts a full guide refresh. A full refresh now keeps each feed's download, and after a show/hide change a quick update matches the channels again and adds programs only for channels that just got shown, from those downloads. On a big playlist that takes seconds instead of minutes, and the admin stays fast meanwhile. Hidden channels keep their programs until the next full refresh (every 12 hours, or Refresh now). Changing guide days or a feed's time shift still runs a full refresh (#49).
+- The admin and user pages show a thin loading bar at the top while the next page loads, and underline the tab you clicked at once (#48).
+- The admin calls the Android TV app "TV Tender Player" (#47).
+
+## 0.9.0 (2026-12-17)
+
+- Movies & series from Xtream Codes playlists, off by default. A playlist's Overview has a Movies & series card with a switch, how many categories are shown, and a picker with Movies and Series tabs. New categories start hidden, so nothing reaches a TV until you show it; show or hide all matching a search. Each player has its own switch too, on the playlist's Players tab. TVs get the lists and details from the provider; every play is a redirect to the provider, so video never passes through TV Tender. Plays show up as "Movie: …" or "Series: …", and count toward streams in use. The provider's login and server address are kept out of error and sync messages. Plain M3U playlists are unchanged.
+- Turning on movies & series is easier to follow: the Overview card lists the three steps (switch on, show categories, turn on for players) and ticks each one off; the Players tab has a banner with "Turn on for all players", each player gets a badge, and new players get movies & series when the playlist has them on (#42).
+- The admin uses American spelling and says "Movies" instead of "Films" (#43); so do the README, docs and website (#44, #45).
+- Settings → TV Tender apps: a switch (off by default) for the upcoming TV Tender app for Android TV. With it on, People → player details → Create setup code makes an 8-character code that works once, for 7 days, so the app signs in without typing a username or password on the remote. Turning the switch off cancels unused codes (#46).
+- TV Tender for Windows: an installer that runs TV Tender as a Windows service, no Docker needed, with nightly backups and restore. Each release has `TVTender-<version>-setup.exe`. It isn't code-signed, so Windows SmartScreen asks first ("More info" → "Run anyway"). See [docs/windows.md](docs/windows.md) (#39, #41).
+- Security: guide links that come from a playlist (url-tvg) may only reach internet addresses, not your own network, checked again on every redirect. Guide links you type yourself still work with local addresses (#40).
+- Docs and website: Proxmox guide, setup diagrams and search-engine fixes.
+
 ## 0.8.6 (2026-12-08)
 
 - Settings → Network: choose how TVs reach the server in the browser instead of in the installer (only at home, other homes over HTTPS or Tailscale, or your own reverse proxy). It checks the setup (ports, domain, Cloudflare's orange cloud, Tailscale), lists what to do on the router, and switches after you type your password again. Then you have 5 minutes to press Keep, on the old address or the new one; if you don't, or the new setup doesn't start, the previous one comes back by itself and an alert says why. Shows whether the HTTPS certificate works (#25).

@@ -6,7 +6,7 @@ type Step = NonNullable<ReturnType<typeof guideStatus>["step"]>;
 const STEPS = [
   { label: "Download feeds", from: 0, span: 60 },
   { label: "Match channels and logos", from: 60, span: 15 },
-  { label: "Store programmes", from: 75, span: 25 },
+  { label: "Store programs", from: 75, span: 25 },
 ];
 
 /** "2m 14s", "45s" */
@@ -15,7 +15,7 @@ export function duration(ms: number): string {
   return s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`;
 }
 
-/** The running guide refresh as three steps with a bar (Admin → EPG). Re-rendered every few seconds. */
+/** The running guide refresh as three steps with a bar (Admin → Guide). Re-rendered every few seconds. */
 export function GuideProgress({ step }: { step: Step }) {
   const cur = STEPS[step.phase - 1] ?? STEPS[0];
   const within = step.of ? (step.at - 1) / step.of : 0;
