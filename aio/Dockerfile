@@ -49,7 +49,8 @@ COPY --chown=node:node scripts ./scripts
 COPY aio/secrets.sh /usr/local/lib/tvtender-aio/secrets.sh
 COPY aio/entrypoint.sh /usr/local/bin/tvtender-aio
 COPY aio/backup.sh /usr/local/bin/backup
-RUN chmod 755 /usr/local/bin/tvtender-aio /usr/local/bin/backup
+COPY aio/reset-password.sh /usr/local/bin/reset-password
+RUN chmod 755 /usr/local/bin/tvtender-aio /usr/local/bin/backup /usr/local/bin/reset-password
 
 VOLUME /config
 EXPOSE 3100

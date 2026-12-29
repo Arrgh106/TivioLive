@@ -126,6 +126,7 @@ stopping=0
 shutdown() {
   stopping=1
   log "stopping"
+  [ -n "${NIGHTLY_PID:-}" ] && kill -TERM "$NIGHTLY_PID" 2>/dev/null || true
   [ -n "${CADDY_PID:-}" ] && kill -TERM "$CADDY_PID" 2>/dev/null || true
   [ -n "${APP_PID:-}" ] && kill -TERM "$APP_PID" 2>/dev/null || true
   [ -n "${APP_PID:-}" ] && wait "$APP_PID" 2>/dev/null || true
@@ -186,6 +187,10 @@ bg_app env -i PATH="$PATH" HOME=/tmp/caddy XDG_DATA_HOME=/tmp/caddy XDG_CONFIG_H
   caddy run --config /run/tvtender/Caddyfile --adapter caddyfile
 CADDY_PID=$!
 PIDS+=("$CADDY_PID")
+
+# Nightly database backups (not in PIDS: a failed backup must not stop the container).
+( exec /usr/local/bin/backup --nightly ) &
+NIGHTLY_PID=$!
 
 # Whichever of the three ends first, end the rest and leave with an error, so the container restarts.
 set +e

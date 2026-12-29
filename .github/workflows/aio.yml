@@ -78,6 +78,12 @@ jobs:
         run: |
           docker exec tvt backup
           sudo sh -c 'ls -l /tmp/config/backups/; test -s /tmp/config/backups/tvtender-*.dump'
+          # The app knows about it (Settings → About, backup alert).
+          [ "$(docker exec tvt bash -c '. /usr/local/lib/tvtender-aio/secrets.sh; read_secrets; PGPASSWORD=$APP_DB_PASSWORD psql -h 127.0.0.1 -U tvtender -d tvtender -tAc "SELECT \"okAt\" IS NOT NULL FROM \"BackupStatus\""')" = t ]
+          docker logs tvt 2>&1 | grep -q 'nightly backups on'
+          # Password reset finds the database by itself (no account yet: it says so).
+          docker exec tvt reset-password < /dev/null 2>&1 | tee /tmp/reset.txt
+          grep -q 'Nobody can sign in yet' /tmp/reset.txt
 
       - name: Restart keeps data and secrets
         run: |
